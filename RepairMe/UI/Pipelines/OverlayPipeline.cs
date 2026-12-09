@@ -181,7 +181,7 @@ namespace RepairMe
             var size = style.Size - Vector2.One * innerOffset * 2;
             var bottomRight = topLeft + size;
 
-            var bdl = ImGui.GetBackgroundDrawList(ImGui.GetMainViewport());
+            var bdl = ImGui.GetWindowDrawList();
 
             if (style.BorderSize > 0)
                 bdl.AddRect(outerTopLeft, outerTopLeft + outerSize,

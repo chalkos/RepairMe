@@ -54,7 +54,7 @@ namespace RepairMe
 
         internal void ToggleSettingsVisibility()
         {
-            switch (_tracker)
+            switch (_playerStatus)
             {
                 case { IsOccupied: true }:
                     RepairMe.Chat.PrintError("RepairMe is hidden while occupied");

@@ -18,6 +18,7 @@ namespace RepairMe
         /// <summary>Loaded once in the constructor to avoid repeated GetOrLoad() lock contention.</summary>
         private readonly Configuration _config;
         private readonly EquipmentTracker _tracker;
+        private readonly PlayerStatus _playerStatus;
         private readonly WindowRegistry _windows = new(Plugin.Name);
         private readonly DeclarativeWindow _settingsWindow;
         private readonly DeclarativeWindow _debugWindow;
@@ -43,9 +44,10 @@ namespace RepairMe
         private int _viewConditionSlot;
         private SpiritbondFilterResult _spiritbondView = SpiritbondFilterResult.Empty;
 
-        internal PluginUi(EquipmentTracker tracker, IDalamudPluginInterface pluginInterface)
+        internal PluginUi(EquipmentTracker tracker, PlayerStatus playerStatus, IDalamudPluginInterface pluginInterface)
         {
             _tracker = tracker;
+            _playerStatus = playerStatus;
             _overlayFonts = new OverlayFonts(pluginInterface.UiBuilder);
             _config = Configuration.GetOrLoad();
 
@@ -73,7 +75,7 @@ namespace RepairMe
         {
             try
             {
-                if (!_tracker.IsActive) return;
+                if (!_playerStatus.IsActive) return;
 
                 var resolutionId = SelectPositionProfile();
                 UpdateMetrics();

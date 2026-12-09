@@ -24,6 +24,7 @@ namespace RepairMe
         [PluginService] internal static IPlayerState            PlayerState     { get; private set; } = null!;
         [PluginService] internal static IPluginLog              Log             { get; private set; } = null!;
         [PluginService] internal static IDtrBar                 DtrBar          { get; private set; } = null!;
+        [PluginService] internal static IGameGui                GameGui         { get; private set; } = null!;
         private readonly EquipmentScanner _equipmentScanner;
         private readonly EquipmentTracker _tracker;
 
@@ -45,7 +46,7 @@ namespace RepairMe
             Log.Info("Plugin loaded");
             _equipmentScanner = new EquipmentScanner();
             _tracker = new EquipmentTracker(_equipmentScanner);
-            _ui = new PluginUi(_tracker, PluginInterface);
+            _ui = new PluginUi(_tracker, new PlayerStatus(Configuration.GetOrLoad()), PluginInterface);
 
             // EquipmentTracker detects fresh equipment data; PluginUi owns the derived view and DTR rendering.
             // Wire them here so RepairMe remains composition/lifecycle code.

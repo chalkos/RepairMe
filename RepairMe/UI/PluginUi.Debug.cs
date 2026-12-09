@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
+using Dalamud.Game.ClientState.Conditions;
 using Lumina.Excel;
 
 namespace RepairMe
@@ -67,10 +68,13 @@ namespace RepairMe
                         UiItem.Text(() => $"Content ID: {PlayerState.ContentId}")),
                     UiItem.Section("System State", openByDefault: false,
                         UiItem.Text(() => $"Resolution: {_currentResolutionId}"),
-                        UiItem.Text(() => $"Active: {_tracker.IsActive}"),
-                        UiItem.Text(() => $"PvP: {_tracker.IsInPvPArea}"),
-                        UiItem.Text(() => $"Occupied: {_tracker.IsOccupied}"),
-                        UiItem.Text(() => $"Testing Mode: {_testingMode}")),
+                        UiItem.Text(() => $"Active: {_playerStatus.IsActive}"),
+                        UiItem.Text(() => $"PvP: {_playerStatus.IsInPvPArea}"),
+                        UiItem.Text(() => $"Occupied: {_playerStatus.IsOccupied}"),
+                        UiItem.Text(() => $"Testing Mode: {_testingMode}"),
+                        UiItem.Text(() => $"Game UI Hidden: {RepairMe.GameGui.GameUiHidden}"),
+                        UiItem.Text(() => $"Gpose: {RepairMe.ClientState.IsGPosing}"),
+                        UiItem.Text(() => $"Active Condition Flags: {ActiveConditionFlags()}")),
                     UiItem.Section("Scanner Health", openByDefault: false,
                         UiItem.Text(() => DebugLine(s => $"Equipment Count: {s.EquippedSlotCount}")),
                         UiItem.Text(() => $"Equipment Updates: {_tracker.EquipmentVersion}"),
@@ -175,6 +179,16 @@ namespace RepairMe
                 return ("N/A", "Unknown");
 
             return ($"{(int)validItem.LevelItem.RowId}", $"{validItem.Name}");
+        }
+
+        private static string ActiveConditionFlags()
+        {
+            var active = new List<string>();
+            for (var flag = 0; flag < RepairMe.Conditions.MaxEntries; flag++)
+                if (RepairMe.Conditions[flag])
+                    active.Add($"{Enum.GetName(typeof(ConditionFlag), flag) ?? "Unknown"}({flag})");
+
+            return active.Count == 0 ? "(none)" : string.Join(", ", active);
         }
 
         private static string FormatDebugPosition(Vector2 value)
