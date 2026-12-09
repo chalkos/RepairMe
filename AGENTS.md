@@ -3,6 +3,9 @@
 ## Verification
 
 - `make build` builds the plugin; `make test` runs the unit tests; `make lint` checks style and fails on warnings.
+- The plugin references `RepairMe.Analyzers` only when `EnforceConstants=true`, which the `make` targets pass. The
+  plugin repository builds `RepairMe.csproj` alone and cannot restore the analyzer's packages, so `make build-plain`
+  builds without the analyzer to confirm the plugin still builds that way.
 - `make ci` runs everything CI runs.
 - Game data tests skip unless `REPAIRME_GAME_PATH` points at the game's `sqpack` folder.
 
@@ -35,9 +38,9 @@ Rules for callers (`RepairMe/UI/PluginUi*.cs`):
 - Every constant lives in `RepairMe/RepairMeConstants.cs`, grouped by domain. Add one only when the value cannot be
   computed; write derived values as expressions of the constants they come from.
 - Both projects import the class with a global `using static`, so code writes `Group.Name` (`Equipment.FullPercent`,
-  `Layout.DragWidth`). Never alias or qualify `RepairMeConstants`. A group name must not clash with a type the code
-  imports (hence `Layout`, not `Window`; `Jobs`, not `GameData`).
-- `RepairMe.Analyzers` enforces this in the plugin build, and `make lint` fails on its warnings:
+  `Layout.DragChars`). Never alias or qualify `RepairMeConstants`. A group name must not clash with a type the code
+  imports (hence `Layout`, not `Window`).
+- `RepairMe.Analyzers` enforces this in the `make` builds, and `make lint` fails on its warnings:
   - RM0001: a `const` outside the constants class.
   - RM0002: a numeric literal outside it, except 0, 1, 2, 0.5 (and -1), enum values, attribute arguments, and
     field or property defaults on `[Serializable]` types, which are the saved settings' defaults.
