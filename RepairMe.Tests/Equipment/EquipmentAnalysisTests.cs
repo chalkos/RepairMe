@@ -74,6 +74,16 @@ public class EquipmentAnalysisTests
 
         Assert.Equal(count, slots.Length);
         Assert.Equal(offHandExpected, slots.Contains(OffHand));
+        Assert.DoesNotContain(Equipment.SlotSoulCrystal, slots);
+    }
+
+    [Fact]
+    public void The_soul_crystal_is_left_out_of_condition_and_spiritbond_figures()
+    {
+        var data = Full((_, condition, _) => condition[Equipment.SlotSoulCrystal] = 0);
+
+        Assert.Equal(Equipment.FullPercent, data.LowestConditionPercent);
+        Assert.Equal(-1f, data.SpiritbondPercents[Equipment.SlotSoulCrystal]);
     }
 
     [Fact]

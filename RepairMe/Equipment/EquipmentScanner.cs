@@ -19,6 +19,13 @@ namespace RepairMe
 
         public EquipmentData BuildEquipmentData => new(_idValues, _conditionValues, _spiritbondValues);
 
+        internal static int? GetEquippedContainerSize()
+        {
+            var manager = InventoryManager.Instance();
+            var container = manager == null ? null : manager->GetInventoryContainer(InventoryType.EquippedItems);
+            return container == null ? null : (int)container->Size;
+        }
+
         public EquipmentScanner()
         {
             _scanTimer = Stopwatch.StartNew();

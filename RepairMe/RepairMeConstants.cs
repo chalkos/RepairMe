@@ -1,5 +1,6 @@
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 namespace RepairMe
 {
@@ -19,8 +20,6 @@ namespace RepairMe
 
         internal static class Equipment
         {
-            internal const int ContainerSize = 13;
-
             // Raw per-item values the game reports at 100%. Condition can exceed it; spiritbond is capped at it.
             internal const float FullConditionRaw = 30000f;
             internal const float FullSpiritbondRaw = 10000f;
@@ -31,21 +30,25 @@ namespace RepairMe
             // High-quality items report their base item id plus this offset.
             internal const uint HighQualityItemIdOffset = 1_000_000u;
 
-            // Slot indices match the FFXIV equipped-items container order.
-            // Keep these aligned with SlotNames.
-            internal const int SlotMainHand = 0;
-            internal const int SlotOffHand = 1;
-            internal const int SlotHead = 2;
-            internal const int SlotBody = 3;
-            internal const int SlotHands = 4;
-            internal const int SlotLegs = 6;
-            internal const int SlotFeet = 7;
-            internal const int SlotEar = 8;
-            internal const int SlotNeck = 9;
-            internal const int SlotBracer = 10;
-            internal const int SlotRing1 = 11;
-            internal const int SlotRing2 = 12;
+            // Slot indices are the game's equipped-items container order. The soul crystal is the last slot;
+            // it holds no condition or spiritbond, so every slot before it is gear.
+            internal const int SlotMainHand = (int)RaptureGearsetModule.GearsetItemIndex.MainHand;
+            internal const int SlotOffHand = (int)RaptureGearsetModule.GearsetItemIndex.OffHand;
+            internal const int SlotHead = (int)RaptureGearsetModule.GearsetItemIndex.Head;
+            internal const int SlotBody = (int)RaptureGearsetModule.GearsetItemIndex.Body;
+            internal const int SlotHands = (int)RaptureGearsetModule.GearsetItemIndex.Hands;
+            internal const int SlotLegs = (int)RaptureGearsetModule.GearsetItemIndex.Legs;
+            internal const int SlotFeet = (int)RaptureGearsetModule.GearsetItemIndex.Feet;
+            internal const int SlotEar = (int)RaptureGearsetModule.GearsetItemIndex.Ears;
+            internal const int SlotNeck = (int)RaptureGearsetModule.GearsetItemIndex.Neck;
+            internal const int SlotBracer = (int)RaptureGearsetModule.GearsetItemIndex.Wrists;
+            internal const int SlotRing1 = (int)RaptureGearsetModule.GearsetItemIndex.RingRight;
+            internal const int SlotRing2 = (int)RaptureGearsetModule.GearsetItemIndex.RingLeft;
+            internal const int SlotSoulCrystal = (int)RaptureGearsetModule.GearsetItemIndex.SoulStone;
+            internal const int GearSlotCount = SlotSoulCrystal;
+            internal const int ContainerSize = SlotSoulCrystal + 1;
 
+            // Indexed by slot; the belt (index 5) has no constant because the plugin does not track it.
             internal static readonly string[] SlotNames =
             {
                 "Main Hand",
@@ -60,7 +63,8 @@ namespace RepairMe
                 "Neck",
                 "Bracer",
                 "Ring 1",
-                "Ring 2"
+                "Ring 2",
+                "Soul Crystal"
             };
 
             internal static readonly int[] CoreExpectedSlots =

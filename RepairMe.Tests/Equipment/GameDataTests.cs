@@ -113,10 +113,11 @@ public class GameDataTests(GameDataFixture fixture) : IClassFixture<GameDataFixt
         Assert.Contains("Gladiator's Arm", allowedCategories);
         Assert.Contains("One-handed Thaumaturge's Arm", allowedCategories);
         Assert.Contains("One-handed Conjurer's Arm", allowedCategories);
+        Assert.Contains("Beastmaster's Arm", allowedCategories);
         Assert.DoesNotContain("Two-handed Thaumaturge's Arm", allowedCategories);
         Assert.DoesNotContain("Two-handed Conjurer's Arm", allowedCategories);
         Assert.All(allowedCategories, name => Assert.True(
-            name is "Gladiator's Arm" or "One-handed Thaumaturge's Arm" or "One-handed Conjurer's Arm" || name.EndsWith("Primary Tool"),
+            name is "Gladiator's Arm" or "One-handed Thaumaturge's Arm" or "One-handed Conjurer's Arm" or "Beastmaster's Arm" || name.EndsWith("Primary Tool"),
             name));
     }
 }

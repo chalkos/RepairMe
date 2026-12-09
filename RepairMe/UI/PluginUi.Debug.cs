@@ -76,6 +76,7 @@ namespace RepairMe
                         UiItem.Text(() => $"Gpose: {RepairMe.ClientState.IsGPosing}"),
                         UiItem.Text(() => $"Active Condition Flags: {ActiveConditionFlags()}")),
                     UiItem.Section("Scanner Health", openByDefault: false,
+                        UiItem.Text(() => $"Equipped Container Size: {EquipmentScanner.GetEquippedContainerSize()?.ToString() ?? "N/A"} (0 indexed list)"),
                         UiItem.Text(() => DebugLine(s => $"Equipment Count: {s.EquippedSlotCount}")),
                         UiItem.Text(() => $"Equipment Updates: {_tracker.EquipmentVersion}"),
                         UiItem.Text(() => DebugLine(s => $"Lowest Condition: {s.LowestCondition}")),

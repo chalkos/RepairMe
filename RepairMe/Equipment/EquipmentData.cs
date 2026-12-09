@@ -36,7 +36,7 @@ namespace RepairMe
 
             for (var i = 0; i < Equipment.ContainerSize; i++)
             {
-                if (Id[i] == 0)
+                if (Id[i] == 0 || i >= Equipment.GearSlotCount)
                 {
                     SpiritbondPercents[i] = -1;
                     continue;
