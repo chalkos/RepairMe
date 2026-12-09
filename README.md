@@ -41,6 +41,19 @@ Run `make help` to list the targets. The common ones:
 Building and testing need a Dalamud install. Set `DALAMUD_HOME` to its dev folder, or run `make fetch-dalamud DALAMUD_HOME=/some/folder` to download one. If `dotnet` is not on your `PATH`, pass `DOTNET=/path/to/dotnet`.
 
 ## Changelog
+* v2.1.0
+  * overlays hide during the idle camera (hide when occupied)
+  * bars draw to their own window instead of the background draw list, so other plugins can layer around them
+  * settings text boxes and the window size follow Dalamud's font size
+  * alert sounds no longer leak a window per sound
+  * settings are saved once an edit finishes instead of on every frame or keystroke
+  * position copy and undo behave correctly
+  * job abbreviations, off-hand rules and equipment slot indices come from the game data
+  * the equipped container is read as 14 slots, leaving the soul crystal out of condition and spiritbond figures
+  * crafters and gatherers expect their off-hand tool only from the level it can be equipped
+  * off-hand detection follows the game data, so jobs added later, such as the Beastmaster, work without code changes
+  * the debug window shows the game UI state, active condition flags and equipped container size
+  * every constant lives in one file, enforced by a build analyzer
 * v2.0.1
   * bar overlays no longer draw when their window is not visible
   * overlay windows, tabs, tables, tooltips and icon buttons are always ended and their styles restored, even if drawing throws

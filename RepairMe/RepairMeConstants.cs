@@ -1,39 +1,51 @@
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using Dalamud.Interface.Windowing;
-using Lumina.Excel;
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
+using FFXIVClientStructs.FFXIV.Client.UI.Misc;
 
 namespace RepairMe
 {
+    /// <summary>
+    /// Every constant in the plugin. A value lives here only when it cannot be computed from another one;
+    /// derived values are written as expressions of the values they come from. The project imports this class
+    /// with a global <c>using static</c>, so code refers to a constant as <c>Group.Name</c>. The RepairMe.Analyzers
+    /// project reports constants and numeric literals declared anywhere else.
+    /// </summary>
     internal static class RepairMeConstants
     {
-        internal static class Commands
+        internal static class Plugin
         {
-            internal const string PluginCommand = "/repairme";
+            internal const string Name = "RepairMe";
+            internal const string Command = "/repairme";
         }
 
         internal static class Equipment
         {
-            internal const int ContainerSize = 13;
-            internal const float MaxConditionRawValue = 300f;
-            internal const float MaxSpiritbondRawValue = 10000f;
+            // Raw per-item values the game reports at 100%. Condition can exceed it; spiritbond is capped at it.
+            internal const float FullConditionRaw = 30000f;
+            internal const float FullSpiritbondRaw = 10000f;
+            internal const float FullPercent = 100f;
+            internal const float ConditionRawPerPercent = FullConditionRaw / FullPercent;
+            internal const float SpiritbondRawPerPercent = FullSpiritbondRaw / FullPercent;
 
-            // Slot indices match the FFXIV equipped-items container order.
-            // Keep these aligned with SlotNames.
-            internal const int SlotMainHand = 0;
-            internal const int SlotOffHand = 1;
-            internal const int SlotHead = 2;
-            internal const int SlotBody = 3;
-            internal const int SlotHands = 4;
-            internal const int SlotLegs = 6;
-            internal const int SlotFeet = 7;
-            internal const int SlotEar = 8;
-            internal const int SlotNeck = 9;
-            internal const int SlotBracer = 10;
-            internal const int SlotRing1 = 11;
-            internal const int SlotRing2 = 12;
+            // Slot indices are the game's equipped-items container order. The soul crystal is the last slot;
+            // it holds no condition or spiritbond, so every slot before it is gear.
+            internal const int SlotMainHand = (int)RaptureGearsetModule.GearsetItemIndex.MainHand;
+            internal const int SlotOffHand = (int)RaptureGearsetModule.GearsetItemIndex.OffHand;
+            internal const int SlotHead = (int)RaptureGearsetModule.GearsetItemIndex.Head;
+            internal const int SlotBody = (int)RaptureGearsetModule.GearsetItemIndex.Body;
+            internal const int SlotHands = (int)RaptureGearsetModule.GearsetItemIndex.Hands;
+            internal const int SlotLegs = (int)RaptureGearsetModule.GearsetItemIndex.Legs;
+            internal const int SlotFeet = (int)RaptureGearsetModule.GearsetItemIndex.Feet;
+            internal const int SlotEar = (int)RaptureGearsetModule.GearsetItemIndex.Ears;
+            internal const int SlotNeck = (int)RaptureGearsetModule.GearsetItemIndex.Neck;
+            internal const int SlotBracer = (int)RaptureGearsetModule.GearsetItemIndex.Wrists;
+            internal const int SlotRing1 = (int)RaptureGearsetModule.GearsetItemIndex.RingRight;
+            internal const int SlotRing2 = (int)RaptureGearsetModule.GearsetItemIndex.RingLeft;
+            internal const int SlotSoulCrystal = (int)RaptureGearsetModule.GearsetItemIndex.SoulStone;
+            internal const int GearSlotCount = SlotSoulCrystal;
+            internal const int ContainerSize = SlotSoulCrystal + 1;
 
+            // Indexed by slot; the belt (index 5) has no constant because the plugin does not track it.
             internal static readonly string[] SlotNames =
             {
                 "Main Hand",
@@ -48,7 +60,8 @@ namespace RepairMe
                 "Neck",
                 "Bracer",
                 "Ring 1",
-                "Ring 2"
+                "Ring 2",
+                "Soul Crystal"
             };
 
             internal static readonly int[] CoreExpectedSlots =
@@ -67,132 +80,85 @@ namespace RepairMe
             };
         }
 
-        internal static class GameData
-        {
-            // Lumina ItemUICategory RowIds for one-handed caster weapons (Thaumaturge's / Conjurer's Arm).
-            internal const uint ItemCategoryOneHandedThaumaturge = 6;
-            internal const uint ItemCategoryOneHandedConjurer = 8;
-        }
-
         internal static class GeneralActions
         {
             // GeneralAction sheet RowIds. They are stable across patches, and the sheet has no non-localized key to look them up by.
-            // If the game ever changes them, UseAction fails and the error is logged by OpenRepairs/OpenMateriaExtraction.
+            // If the game ever changes them, UseAction fails and GameActions logs the error.
             internal const uint Repair = 6;
             internal const uint MateriaExtraction = 14;
-        }
-
-        internal static class Ui
-        {
-            internal static PluginUiDefaults CreatePluginUiDefaults() => new();
-
-            internal const int AlertMessageMaximumLength = 200;
-            // How long a gap must persist before the missing-gear alert shows (covers job-change gear swaps).
-            internal const long MissingGearGraceMs = 2000;
-            internal const float BarPointSize = 1f;
-            internal const float DefaultConditionPercent = 100f;
-            internal const int NoSelectedProfile = -1;
-            internal const string NoResolutionId = "";
-            internal const float TestingModeCycleDuration = 15f;
-            internal const int ProgressLabelPadding = 5;
-            internal const int SpiritbondFullThreshold = 100;
-            internal const string WindowSystemName = "RepairMe";
-            internal const bool InitialDrawingFirstFrame = true;
-            internal static readonly float[] EmptyPoints = Array.Empty<float>();
-            internal static readonly string[] OrientationLabels =
-            {
-                "Left to right",
-                "Right to left",
-                "Top to bottom",
-                "Bottom to top",
-            };
-
-            internal sealed class PluginUiDefaults
-            {
-                internal PositionProfile position = new();
-                internal DtrState _dtr = new();
-                internal AlertFontState _alertFonts = new();
-                internal bool UnlockedUiModeCheckbox;
-                internal bool isUiUnlocked => UnlockedUiModeCheckbox && settingsVisible;
-                internal float condition = DefaultConditionPercent;
-                internal float spiritbond;
-                internal float leastSpiritbond;
-                internal Stopwatch _testingTimer = Stopwatch.StartNew();
-                internal float[] spiritbondPoints = EmptyPoints;
-                internal bool _testingMode;
-                internal bool _prevTestingMode;
-                internal bool isDragging;
-                internal bool isDrawingFirstFrame = InitialDrawingFirstFrame;
-                internal string _currentResolutionId = NoResolutionId;
-                internal ExcelSheet<Lumina.Excel.Sheets.Item>? _items;
-                internal ExcelSheet<Lumina.Excel.Sheets.ClassJob>? _classJobs;
-                internal ExcelSheet<Lumina.Excel.Sheets.Item>? Items => _items ??= RepairMe.GameData?.GetExcelSheet<Lumina.Excel.Sheets.Item>();
-                internal ExcelSheet<Lumina.Excel.Sheets.ClassJob>? ClassJobs => _classJobs ??= RepairMe.GameData?.GetExcelSheet<Lumina.Excel.Sheets.ClassJob>();
-                internal AlertStateEvaluator _alertStateEvaluator = new();
-                internal WindowSystem windowSystem = new(WindowSystemName);
-                internal OverlayBuilder? overlayBuilder;
-                internal bool settingsVisible;
-                internal bool debugVisible;
-                internal WindowBuilder? settingsWindow;
-                internal WindowBuilder? debugWindow;
-                internal int selectedProfileCombo = NoSelectedProfile;
-                internal PositionProfile? positionUndo;
-            }
         }
 
         internal static class Scanner
         {
             // Minimum interval between equipment scans. 500ms balances responsiveness vs CPU usage.
             internal const int ThrottleIntervalMs = 500;
+            // How long a cached GameMain.IsInPvPArea() result is reused.
+            internal const int PvPCheckIntervalMs = 500;
         }
 
-        internal static class Player
+        internal static class Settings
         {
-            // Maps ClassJob RowId to its short abbreviation.
-            internal static readonly Dictionary<ushort, string> ClassJobAbbrevs = new()
-            {
-                { 0, "Adventurer" },
-                { 1, "GLA" }, { 2, "PGL" }, { 3, "MRD" }, { 4, "LNC" }, { 5, "ARC" }, { 6, "CNJ" }, { 7, "THM" },
-                { 8, "CRP" }, { 9, "BSM" }, { 10, "ARM" }, { 11, "GSM" }, { 12, "LTW" }, { 13, "WVR" },
-                { 14, "ALC" }, { 15, "CUL" }, { 16, "MIN" }, { 17, "BTN" }, { 18, "FSH" },
-                { 19, "PLD" }, { 20, "MNK" }, { 21, "WAR" }, { 22, "DRG" }, { 23, "BRD" }, { 24, "WHM" }, { 25, "BLM" },
-                { 26, "ACN" }, { 27, "SMN" }, { 28, "SCH" }, { 29, "ROG" },
-                { 30, "NIN" }, { 31, "MCH" }, { 32, "DRK" }, { 33, "AST" }, { 34, "SAM" },
-                { 35, "RDM" }, { 36, "BLU" }, { 37, "GNB" }, { 38, "DNC" }, { 39, "RPR" },
-                { 40, "SGE" }, { 41, "VPR" }, { 42, "PCT" },
-            };
+            internal const int Version = 2;
+            internal const uint DefaultAlertSfx = 39;
+            internal const int MinItemLevel = 1;
+            internal const int MaxItemLevel = 999;
+            internal const int AlertTextMaxLength = 200;
+            internal const int LabelTextMaxLength = 100;
+            internal const float MinOverlayScale = 0.1f;
+            internal const float MaxOverlayScale = 3.0f;
+            // Overlay scale drag step; alert fonts are cached per step.
+            internal const float OverlayScaleStep = 0.05f;
+            internal static readonly Vector4 DefaultBarBackground = new(0.29f, 0.29f, 0.29f, 0.54f);
+        }
 
-            // Jobs that always use a shield/offhand in addition to a main hand weapon.
-            // Fisher is excluded; it requires OffHand only at level >= 61.
-            internal static readonly HashSet<ushort> JobsRequiringOffHand = new()
-            {
-                // Tank / melee with shield
-                1,  // Gladiator
-                19, // Paladin
+        internal static class Alerts
+        {
+            // How long a gap must persist before the missing-gear alert shows (covers job-change gear swaps).
+            internal const long MissingGearGraceMs = 2000;
+            internal const string SlotPlaceholder = "{slot}";
+            internal const string DefaultMissingGearText = "Equipment missing: " + SlotPlaceholder;
+        }
 
-                // Crafters use tools in offhand
-                8,  // Carpenter
-                9,  // Blacksmith
-                10, // Armorer
-                11, // Goldsmith
-                12, // Leatherworker
-                13, // Weaver
-                14, // Alchemist
-                15, // Culinarian
+        internal static class TestingMode
+        {
+            internal const float CycleSeconds = 15f;
+            internal const float HoldSeconds = 2f;
+            // Spiritbond runs this fraction ahead of the cycle so it starts above zero.
+            internal const float SpiritbondLead = 0.01f;
+            // The least spiritbonded item is shown at this fraction of the highest.
+            internal const float LeastSpiritbondRatio = 0.3f;
+            internal static readonly float[] SpiritbondPoints = [0f, 0.2f, 0.25f, 0.4f, 0.5f, 0f, 0.7f, 0.8f, 0.81f, 0.82f, 0.83f, 0.9f];
+        }
 
-                // Gatherers use tools in offhand
-                16, // Miner
-                17  // Botanist
-            };
+        internal static class Overlay
+        {
+            internal const ImGuiWindowFlags WindowFlags = ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse |
+                                                          ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize |
+                                                          ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoDocking;
+            internal const float EditingBorderSize = 3f;
+            internal static readonly Vector4 EditingBorderColor = new(1f, 0f, 0f, 1f);
+            internal static readonly Vector4 EditingBackground = EditingBorderColor * new Vector4(1f, 1f, 1f, 0.3f);
+            internal const float DragThresholdPixels = 5f;
+            internal const float BarPointSize = 1f;
+            internal const int LabelPadding = 5;
+            internal const float LabelRounding = 5f;
+            // Each scale builds its own font atlas, so the cache is capped (LRU).
+            internal const int MaxFontHandles = 12;
+        }
 
-            // Legacy one-handed caster jobs (CNJ/WHM, THM/BLM).
-            internal static readonly HashSet<ushort> OneHandedCasterJobs = new()
-            {
-                6,  // Conjurer
-                7,  // Thaumaturge
-                24, // White Mage
-                25  // Black Mage
-            };
+        internal static class Layout
+        {
+            // Widths are in characters of the current font, so they follow Dalamud's font size.
+            internal const float DragChars = 9f;
+            internal const float IconColumnChars = 3f;
+            internal const int DefaultTextInputLength = 1000;
+            // Characters wide by lines tall.
+            internal static readonly Vector2 SettingsInitialCharsByLines = new(57, 25);
+            // Text inputs fill the row but never get narrower than this.
+            internal const float TextInputMinChars = 20f;
+            internal const float ProfileComboChars = 13f;
+            internal const float SfxInputChars = 9f;
+            internal const float ItemLevelInputChars = 7f;
         }
     }
 }

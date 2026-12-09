@@ -2,7 +2,8 @@ using Xunit;
 
 namespace RepairMe.Tests;
 
-public class AlertStateEvaluatorTests
+// AlertKind is internal, so theory data passes it as int.
+public class AlertEvaluatorTests
 {
     private static Configuration Conf() => new()
     {
@@ -12,29 +13,30 @@ public class AlertStateEvaluatorTests
     };
 
     [Theory]
-    [InlineData(100f, AlertKind.Normal)]
-    [InlineData(150f, AlertKind.Normal)]
-    [InlineData(99f, AlertKind.Repairable)]
-    [InlineData(51f, AlertKind.Repairable)]
-    [InlineData(50f, AlertKind.Alert)]
-    [InlineData(31f, AlertKind.Alert)]
-    [InlineData(30f, AlertKind.Critical)]
-    [InlineData(0f, AlertKind.Critical)]
-    public void Condition_maps_to_alert_kind(float condition, AlertKind expected)
-        => Assert.Equal(expected, new AlertStateEvaluator().EvaluateCondition(condition, false, Conf()).Kind);
+    [InlineData(100f, (int)AlertKind.Normal)]
+    [InlineData(150f, (int)AlertKind.Normal)]
+    [InlineData(99f, (int)AlertKind.Repairable)]
+    [InlineData(51f, (int)AlertKind.Repairable)]
+    [InlineData(50f, (int)AlertKind.Alert)]
+    [InlineData(31f, (int)AlertKind.Alert)]
+    [InlineData(30f, (int)AlertKind.Critical)]
+    [InlineData(0f, (int)AlertKind.Critical)]
+    public void Condition_maps_to_alert_kind(float condition, int expected)
+        => Assert.Equal((AlertKind)expected, new AlertEvaluator().EvaluateCondition(condition, false, Conf()).Kind);
 
     [Theory]
-    [InlineData(10f, AlertKind.Critical)]
-    [InlineData(40f, AlertKind.Alert)]
-    [InlineData(99f, AlertKind.Repairable)]
-    public void A_disabled_alert_level_reports_normal(float condition, AlertKind level)
+    [InlineData(10f, (int)AlertKind.Critical)]
+    [InlineData(40f, (int)AlertKind.Alert)]
+    [InlineData(99f, (int)AlertKind.Repairable)]
+    public void A_disabled_alert_level_reports_normal(float condition, int levelValue)
     {
+        var level = (AlertKind)levelValue;
         var conf = Conf();
         conf.AlertConditionCriticalEnabled = level != AlertKind.Critical;
         conf.AlertConditionLowEnabled = level != AlertKind.Alert;
         conf.AlertConditionRepairableEnabled = level != AlertKind.Repairable;
 
-        var result = new AlertStateEvaluator().EvaluateCondition(condition, false, conf);
+        var result = new AlertEvaluator().EvaluateCondition(condition, false, conf);
 
         Assert.Equal(AlertKind.Normal, result.Kind);
         Assert.False(result.IsActive);
@@ -45,7 +47,7 @@ public class AlertStateEvaluatorTests
     {
         var conf = new Configuration();
 
-        Assert.Equal(AlertKind.Normal, new AlertStateEvaluator().EvaluateCondition(99f, false, conf).Kind);
+        Assert.Equal(AlertKind.Normal, new AlertEvaluator().EvaluateCondition(99f, false, conf).Kind);
     }
 
     [Fact]
@@ -54,7 +56,7 @@ public class AlertStateEvaluatorTests
         var conf = Conf();
         conf.AlertConditionCriticalText = "Fix me now";
 
-        var result = new AlertStateEvaluator().EvaluateCondition(5f, false, conf);
+        var result = new AlertEvaluator().EvaluateCondition(5f, false, conf);
 
         Assert.True(result.IsActive);
         Assert.Equal("Fix me now", result.Text);
@@ -65,7 +67,7 @@ public class AlertStateEvaluatorTests
     [Fact]
     public void Changed_is_set_only_on_transitions()
     {
-        var evaluator = new AlertStateEvaluator();
+        var evaluator = new AlertEvaluator();
         var conf = Conf();
 
         Assert.False(evaluator.EvaluateCondition(100f, false, conf).Changed);
@@ -81,8 +83,39 @@ public class AlertStateEvaluatorTests
         conf.ThresholdConditionCriticalAlt = 10;
         conf.ThresholdConditionLowAlt = 20;
 
-        Assert.Equal(AlertKind.Repairable, new AlertStateEvaluator().EvaluateCondition(25f, true, conf).Kind);
-        Assert.Equal(AlertKind.Critical, new AlertStateEvaluator().EvaluateCondition(25f, false, conf).Kind);
+        Assert.Equal(AlertKind.Repairable, new AlertEvaluator().EvaluateCondition(25f, true, conf).Kind);
+        Assert.Equal(AlertKind.Critical, new AlertEvaluator().EvaluateCondition(25f, false, conf).Kind);
+    }
+
+    [Fact]
+    public void Spiritbond_alert_is_active_only_when_enabled_and_full()
+    {
+        var conf = Conf();
+        conf.AlertSpiritbondFullEnabled = true;
+        conf.AlertSpiritbondFullText = "Extract now";
+
+        Assert.False(new AlertEvaluator().EvaluateSpiritbond(99.9f, conf).IsActive);
+
+        var full = new AlertEvaluator().EvaluateSpiritbond(100f, conf);
+        Assert.True(full.IsActive);
+        Assert.Equal("Extract now", full.Text);
+        Assert.Equal(conf.AlertSpiritbondFullColor, full.Color);
+
+        conf.AlertSpiritbondFullEnabled = false;
+        Assert.False(new AlertEvaluator().EvaluateSpiritbond(100f, conf).IsActive);
+    }
+
+    [Fact]
+    public void Spiritbond_alert_reports_changes_only_on_transitions()
+    {
+        var evaluator = new AlertEvaluator();
+        var conf = Conf();
+        conf.AlertSpiritbondFullEnabled = true;
+
+        Assert.False(evaluator.EvaluateSpiritbond(50f, conf).Changed);
+        Assert.True(evaluator.EvaluateSpiritbond(100f, conf).Changed);
+        Assert.False(evaluator.EvaluateSpiritbond(100f, conf).Changed);
+        Assert.True(evaluator.EvaluateSpiritbond(10f, conf).Changed);
     }
 
     private static readonly MissingGearResult Missing = new(true, "Off Hand");
@@ -91,7 +124,7 @@ public class AlertStateEvaluatorTests
     [Fact]
     public void Missing_gear_is_held_back_until_the_grace_period_passes()
     {
-        var evaluator = new AlertStateEvaluator(2000);
+        var evaluator = new AlertEvaluator(2000);
         var conf = Conf();
 
         Assert.False(evaluator.EvaluateMissingGear(Missing, 19, 0, conf).IsActive);
@@ -105,7 +138,7 @@ public class AlertStateEvaluatorTests
     [Fact]
     public void A_job_change_restarts_the_missing_gear_grace_period()
     {
-        var evaluator = new AlertStateEvaluator(2000);
+        var evaluator = new AlertEvaluator(2000);
         var conf = Conf();
         evaluator.EvaluateMissingGear(Fine, 21, 0, conf);
 
@@ -117,7 +150,7 @@ public class AlertStateEvaluatorTests
     [Fact]
     public void Gear_arriving_in_time_never_raises_the_missing_gear_alert()
     {
-        var evaluator = new AlertStateEvaluator(2000);
+        var evaluator = new AlertEvaluator(2000);
         var conf = Conf();
         evaluator.EvaluateMissingGear(Fine, 21, 0, conf);
 
@@ -129,7 +162,7 @@ public class AlertStateEvaluatorTests
     [Fact]
     public void Gear_removed_later_restarts_the_missing_gear_timer()
     {
-        var evaluator = new AlertStateEvaluator(2000);
+        var evaluator = new AlertEvaluator(2000);
         var conf = Conf();
         evaluator.EvaluateMissingGear(Fine, 19, 0, conf);
         evaluator.EvaluateMissingGear(Fine, 19, 5_000, conf);
@@ -141,7 +174,7 @@ public class AlertStateEvaluatorTests
     [Fact]
     public void The_missing_gear_alert_clears_with_a_change_once_gear_is_back()
     {
-        var evaluator = new AlertStateEvaluator(0);
+        var evaluator = new AlertEvaluator(0);
         var conf = Conf();
         evaluator.EvaluateMissingGear(Missing, 19, 0, conf);
 
@@ -157,7 +190,7 @@ public class AlertStateEvaluatorTests
         var conf = Conf();
         conf.AlertMissingGearText = "Empty: {slot}!";
 
-        var result = new AlertStateEvaluator(0).EvaluateMissingGear(Missing, 19, 0, conf);
+        var result = new AlertEvaluator(0).EvaluateMissingGear(Missing, 19, 0, conf);
 
         Assert.Equal("Empty: Off Hand!", result.Text);
         Assert.Equal(conf.AlertMissingGearColor, result.Color);
@@ -169,7 +202,7 @@ public class AlertStateEvaluatorTests
         var conf = Conf();
         conf.AlertMissingGearText = "";
 
-        var result = new AlertStateEvaluator(0).EvaluateMissingGear(Missing, 19, 0, conf);
+        var result = new AlertEvaluator(0).EvaluateMissingGear(Missing, 19, 0, conf);
 
         Assert.Equal("Equipment missing: Off Hand", result.Text);
     }

@@ -5,7 +5,6 @@ using Dalamud.Game.Gui.Dtr;
 using Dalamud.IoC;
 using Dalamud.Plugin;
 using Dalamud.Plugin.Services;
-using CommandConstants = RepairMe.RepairMeConstants.Commands;
 
 namespace RepairMe
 {
@@ -25,11 +24,12 @@ namespace RepairMe
         [PluginService] internal static IPlayerState            PlayerState     { get; private set; } = null!;
         [PluginService] internal static IPluginLog              Log             { get; private set; } = null!;
         [PluginService] internal static IDtrBar                 DtrBar          { get; private set; } = null!;
-        private EquipmentScanner? equipmentScanner;
-        private EquipmentTracker? tracker;
+        [PluginService] internal static IGameGui                GameGui         { get; private set; } = null!;
+        private readonly EquipmentScanner _equipmentScanner;
+        private readonly EquipmentTracker _tracker;
 
-        private PluginUi? ui;
-        private bool disposed;
+        private readonly PluginUi _ui;
+        private bool _disposed;
 
         // Dalamud loads plugins on a single thread, so concurrent access to Instance is not a concern.
         internal static RepairMe? Instance { get; private set; }
@@ -38,44 +38,39 @@ namespace RepairMe
         // Supplying this property allows LivePluginLoader to supply the correct location, so that
         // you have full compatibility when loaded normally and through LPL.
         public string AssemblyLocation { get; set; } = Assembly.GetExecutingAssembly().Location;
-        public string Name => "RepairMe";
+        public string Name => Plugin.Name;
 
         public RepairMe()
         {
             Instance = this;
-            Log.Info("[RepairMe] Plugin loaded successfully");
-            equipmentScanner = new EquipmentScanner();
-            tracker = new EquipmentTracker(equipmentScanner);
-            ui = new PluginUi(tracker, PluginInterface);
+            Log.Info("Plugin loaded");
+            _equipmentScanner = new EquipmentScanner();
+            _tracker = new EquipmentTracker(_equipmentScanner);
+            _ui = new PluginUi(_tracker, new PlayerStatus(Configuration.GetOrLoad()), PluginInterface);
 
             // EquipmentTracker detects fresh equipment data; PluginUi owns the derived view and DTR rendering.
             // Wire them here so RepairMe remains composition/lifecycle code.
-            tracker.EquipmentChanged += ui.OnEquipmentChanged;
+            _tracker.EquipmentChanged += _ui.OnEquipmentChanged;
 
-            Commands.AddHandler(CommandConstants.PluginCommand, new CommandInfo(ui.OnCommand)
+            Commands.AddHandler(Plugin.Command, new CommandInfo(_ui.OnCommand)
             {
-                HelpMessage = "RepairMe plugin configuration. Usage: /repairme [condition|spiritbond|missing] [bar|percent|alert]"
+                HelpMessage = $"{Plugin.Name} plugin configuration. Usage: {Plugin.Command} [condition|spiritbond|missing] [bar|percent|alert]"
             });
 
-            PluginInterface.UiBuilder.Draw += ui.Draw;
-            PluginInterface.UiBuilder.OpenMainUi += ui.ToggleSettingsVisibility;
-            PluginInterface.UiBuilder.OpenConfigUi += ui.ToggleSettingsVisibility;
+            PluginInterface.UiBuilder.Draw += _ui.Draw;
+            PluginInterface.UiBuilder.OpenMainUi += _ui.ToggleSettingsVisibility;
+            PluginInterface.UiBuilder.OpenConfigUi += _ui.ToggleSettingsVisibility;
 
             // DTR entries created lazily on first dirty event
         }
 
         public void Dispose()
         {
-            if (disposed)
+            if (_disposed)
                 return;
 
-            disposed = true;
+            _disposed = true;
 
-            var pluginInterface = PluginInterface;
-            var commandManager = Commands;
-            var pluginUi = ui;
-            var handler = tracker;
-            var scanner = equipmentScanner;
             var log = Log;
 
             try
@@ -84,7 +79,7 @@ namespace RepairMe
                 {
                     try
                     {
-                        commandManager?.RemoveHandler(CommandConstants.PluginCommand);
+                        Commands.RemoveHandler(Plugin.Command);
                     }
                     catch (InvalidOperationException)
                     {
@@ -94,30 +89,18 @@ namespace RepairMe
 
                 TryCleanup(() =>
                 {
-                    if (pluginInterface == null || pluginUi == null)
-                        return;
-
-                    pluginInterface.UiBuilder.Draw -= pluginUi.Draw;
-                    pluginInterface.UiBuilder.OpenMainUi -= pluginUi.ToggleSettingsVisibility;
-                    pluginInterface.UiBuilder.OpenConfigUi -= pluginUi.ToggleSettingsVisibility;
+                    PluginInterface.UiBuilder.Draw -= _ui.Draw;
+                    PluginInterface.UiBuilder.OpenMainUi -= _ui.ToggleSettingsVisibility;
+                    PluginInterface.UiBuilder.OpenConfigUi -= _ui.ToggleSettingsVisibility;
                 }, log, "unsubscribe UI builder handlers");
 
-                TryCleanup(() =>
-                {
-                    if (handler != null && pluginUi != null)
-                        handler.EquipmentChanged -= pluginUi.OnEquipmentChanged;
-                }, log, "unsubscribe equipment change handler");
-
-                TryCleanup(() => pluginUi?.Dispose(), log, "dispose plugin UI");
-                TryCleanup(() => handler?.Dispose(), log, "dispose event handler");
-                TryCleanup(() => scanner?.Dispose(), log, "dispose equipment scanner");
+                TryCleanup(() => _tracker.EquipmentChanged -= _ui.OnEquipmentChanged, log, "unsubscribe equipment change handler");
+                TryCleanup(_ui.Dispose, log, "dispose plugin UI");
+                TryCleanup(_tracker.Dispose, log, "dispose equipment tracker");
+                TryCleanup(_equipmentScanner.Dispose, log, "dispose equipment scanner");
             }
             finally
             {
-                ui = null;
-                tracker = null;
-                equipmentScanner = null;
-
                 PluginInterface = null!;
                 Commands = null!;
                 GameData = null!;
@@ -133,7 +116,7 @@ namespace RepairMe
             }
         }
 
-        private static void TryCleanup(Action cleanup, IPluginLog? log, string operation)
+        private static void TryCleanup(Action cleanup, IPluginLog log, string operation)
         {
             try
             {
@@ -141,7 +124,7 @@ namespace RepairMe
             }
             catch (Exception ex)
             {
-                log?.Warning(ex, $"[RepairMe] Failed to {operation} during disposal");
+                log.Warning(ex, $"Failed to {operation} during disposal");
             }
         }
     }

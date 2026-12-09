@@ -2,6 +2,7 @@ DOTNET ?= dotnet
 CONFIGURATION ?= Release
 PLUGIN_PROJECT := RepairMe/RepairMe.csproj
 TEST_PROJECT := RepairMe.Tests/RepairMe.Tests.csproj
+ANALYZER_PROJECT := RepairMe.Analyzers/RepairMe.Analyzers.csproj
 
 # Dalamud's dev hooks folder. Used by `make fetch-dalamud` and by the test project (see its csproj for defaults).
 DALAMUD_HOME ?=
@@ -22,14 +23,16 @@ build: ## Build the plugin
 test: ## Run the unit tests
 	$(DOTNET) test $(TEST_PROJECT) --nologo
 
-lint: ## Check code style and fail on compiler warnings
+lint: ## Check code style and fail on compiler and RepairMe.Analyzers warnings
 	$(DOTNET) format style $(PLUGIN_PROJECT) --verify-no-changes --severity warn
 	$(DOTNET) format style $(TEST_PROJECT) --verify-no-changes --severity warn
+	$(DOTNET) format style $(ANALYZER_PROJECT) --verify-no-changes --severity warn
 	$(DOTNET) build $(PLUGIN_PROJECT) -c $(CONFIGURATION) --nologo -warnaserror
 
 format: ## Apply code style fixes
 	$(DOTNET) format style $(PLUGIN_PROJECT) --severity warn
 	$(DOTNET) format style $(TEST_PROJECT) --severity warn
+	$(DOTNET) format style $(ANALYZER_PROJECT) --severity warn
 
 validate-workflows: ## Lint the GitHub Actions workflow files with actionlint
 	@if command -v actionlint >/dev/null 2>&1; then \
@@ -59,3 +62,4 @@ ci: build test lint validate-workflows ## Everything CI runs
 clean: ## Remove build output
 	$(DOTNET) clean $(PLUGIN_PROJECT) -c $(CONFIGURATION) --nologo
 	$(DOTNET) clean $(TEST_PROJECT) --nologo
+	$(DOTNET) clean $(ANALYZER_PROJECT) -c $(CONFIGURATION) --nologo

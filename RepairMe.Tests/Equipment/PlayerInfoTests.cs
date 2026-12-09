@@ -4,56 +4,49 @@ namespace RepairMe.Tests;
 
 public class PlayerInfoTests
 {
-    private const uint Thaumaturge = 6;
-    private const uint TwoHandedThaumaturge = 7;
-    private const uint Conjurer = 8;
-    private const uint Bracelets = 42;
-    private const ushort Whm = 24;
-    private const ushort Blm = 25;
-    private const ushort Pld = 19;
-    private const ushort War = 21;
-    private const ushort Carpenter = 8;
-    private const ushort Fisher = 18;
+    private const uint SomeMainHand = 12345;
 
-    private static Func<uint, uint> CategoryOf(uint category) => _ => category;
+    private static Func<uint, bool> Allows(bool allowed) => _ => allowed;
+
+    private static Func<uint, int> UnlocksAt(int level) => _ => level;
 
     [Theory]
-    [InlineData(Thaumaturge, true)]
-    [InlineData(Conjurer, true)]
-    [InlineData(TwoHandedThaumaturge, false)]
-    [InlineData(9u, false)]
-    [InlineData(Bracelets, false)]
-    [InlineData(0u, false)]
-    public void Only_one_handed_caster_arms_count_as_one_handed(uint category, bool expected)
-        => Assert.Equal(expected, PlayerInfo.IsOneHandedCasterCategory(category));
+    [InlineData(4, false)]
+    [InlineData(5, true)]
+    [InlineData(100, true)]
+    public void Land_and_hand_jobs_expect_an_off_hand_from_the_level_it_unlocks_at(byte level, bool expected)
+        => Assert.Equal(expected, PlayerInfo.IsOffHandExpected(true, level, SomeMainHand, Allows(false), UnlocksAt(5)));
 
     [Theory]
-    [InlineData(Whm, Conjurer, true)]
-    [InlineData(Blm, Thaumaturge, true)]
-    [InlineData(Whm, TwoHandedThaumaturge, false)]
-    [InlineData(Blm, Bracelets, false)]
-    public void Casters_expect_an_off_hand_only_with_a_one_handed_main_hand(ushort job, uint mainHandCategory, bool expected)
-        => Assert.Equal(expected, PlayerInfo.IsOffHandExpected(job, 100, 12345, CategoryOf(mainHandCategory)));
+    [InlineData(60, false)]
+    [InlineData(61, true)]
+    public void A_late_unlocking_off_hand_is_expected_only_from_its_level(byte level, bool expected)
+        => Assert.Equal(expected, PlayerInfo.IsOffHandExpected(true, level, SomeMainHand, Allows(true), UnlocksAt(61)));
 
     [Fact]
-    public void Casters_with_no_main_hand_expect_no_off_hand()
-        => Assert.False(PlayerInfo.IsOffHandExpected(Whm, 100, 0, CategoryOf(Conjurer)));
+    public void Land_and_hand_jobs_expect_no_off_hand_when_its_unlock_level_is_unknown()
+        => Assert.False(PlayerInfo.IsOffHandExpected(true, 100, SomeMainHand, Allows(true), UnlocksAt(int.MaxValue)));
 
-    [Fact]
-    public void The_main_hand_is_looked_up_without_its_high_quality_offset()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Other_jobs_expect_an_off_hand_only_when_the_main_hand_allows_one(bool allowed)
+        => Assert.Equal(allowed, PlayerInfo.IsOffHandExpected(false, 100, SomeMainHand, Allows(allowed), UnlocksAt(1)));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void No_job_expects_an_off_hand_without_a_main_hand(bool isLandOrHand)
+        => Assert.False(PlayerInfo.IsOffHandExpected(isLandOrHand, 100, 0, Allows(true), UnlocksAt(1)));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_main_hand_is_looked_up_without_its_high_quality_offset(bool isLandOrHand)
     {
-        uint looked = 0;
-        PlayerInfo.IsOffHandExpected(Whm, 100, 1_000_777, id => { looked = id; return Conjurer; });
+        var looked = new List<uint>();
+        PlayerInfo.IsOffHandExpected(isLandOrHand, 100, 1_000_777, id => { looked.Add(id); return true; }, id => { looked.Add(id); return 1; });
 
-        Assert.Equal(777u, looked);
+        Assert.Equal([777u], looked);
     }
-
-    [Theory]
-    [InlineData(Pld, 100, true)]
-    [InlineData(Carpenter, 100, true)]
-    [InlineData(War, 100, false)]
-    [InlineData(Fisher, 60, false)]
-    [InlineData(Fisher, 61, true)]
-    public void Off_hand_is_expected_only_for_jobs_that_use_one(ushort job, byte level, bool expected)
-        => Assert.Equal(expected, PlayerInfo.IsOffHandExpected(job, level, 0, CategoryOf(0)));
 }

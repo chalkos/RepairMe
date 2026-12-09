@@ -8,10 +8,7 @@ namespace RepairMe
     [Serializable]
     public class Configuration : IPluginConfiguration
     {
-        public const int CurrentVersion = 2;
-
-        public int Version { get; set; } = CurrentVersion;
-        public bool PositionsMigrated = true;
+        public int Version { get; set; } = Settings.Version;
         public bool HideUiWhenOccupied = true;
         public Dictionary<ulong, string> AltCharacters = new();
         public int ThresholdConditionLow = 50;
@@ -19,21 +16,18 @@ namespace RepairMe
         public int ThresholdConditionLowAlt = 50;
         public int ThresholdConditionCriticalAlt = 30;
 
-        // bar defaults
-        public static readonly Vector4 DefaultBarBackground = new(0.29f, 0.29f, 0.29f, 0.54f);
-
         // bar - condition
         public bool BarConditionEnabled = true;
         public float BarConditionRounding = 5f;
         public Vector2 BarConditionSize = new(470, 2);
-        public int BarConditionOrientation = 0;
+        public BarOrientation BarConditionOrientation = BarOrientation.LeftToRight;
         public float BarConditionBorderSize = 0;
         public Vector4 BarConditionOkColor = new(0.5f, 0.9f, 0, 1);
-        public Vector4 BarConditionOkBackground = DefaultBarBackground;
+        public Vector4 BarConditionOkBackground = Settings.DefaultBarBackground;
         public Vector4 BarConditionLowColor = new(0.9f, 0.7f, 0, 1);
-        public Vector4 BarConditionLowBackground = DefaultBarBackground;
+        public Vector4 BarConditionLowBackground = Settings.DefaultBarBackground;
         public Vector4 BarConditionCriticalColor = new(0.9f, 0.2f, 0, 1);
-        public Vector4 BarConditionCriticalBackground = DefaultBarBackground;
+        public Vector4 BarConditionCriticalBackground = Settings.DefaultBarBackground;
         public Vector4 BarConditionBorderColor = new(0, 0, 0, 1);
 
         // bar - spiritbond
@@ -41,13 +35,13 @@ namespace RepairMe
         public float BarSpiritbondRounding = 5f;
         public bool BarSpiritbondShowAllItems = false;
         public Vector2 BarSpiritbondSize = new(470, 2);
-        public int BarSpiritbondOrientation = 0;
+        public BarOrientation BarSpiritbondOrientation = BarOrientation.LeftToRight;
         public float BarSpiritbondBorderSize = 0;
         public Vector4 BarSpiritbondProgressColor = new(0.12f, 0.81f, 0.88f, 0.4f);
         public Vector4 BarSpiritbondPointsColor = new(0.9f, 0.7f, 0, 1);
-        public Vector4 BarSpiritbondProgressBackground = DefaultBarBackground;
+        public Vector4 BarSpiritbondProgressBackground = Settings.DefaultBarBackground;
         public Vector4 BarSpiritbondFullColor = new(1, 1, 1, 1f);
-        public Vector4 BarSpiritbondFullBackground = DefaultBarBackground;
+        public Vector4 BarSpiritbondFullBackground = Settings.DefaultBarBackground;
         public Vector4 BarSpiritbondBorderColor = new(0, 0, 0, 1);
 
         // percent labels - condition
@@ -117,16 +111,16 @@ namespace RepairMe
         public bool AlertMissingGearShortcut = false;
 
         // alert sounds
-        public uint ConditionAlertSfx = 39;
-        public uint SpiritbondAlertSfx = 39;
-        public uint MissingAlertSfx = 39;
+        public uint ConditionAlertSfx = Settings.DefaultAlertSfx;
+        public uint SpiritbondAlertSfx = Settings.DefaultAlertSfx;
+        public uint MissingAlertSfx = Settings.DefaultAlertSfx;
 
         // DTR bar slot labels
         public bool ShowDtrConditionLabel = true;
         public bool ShowDtrSpiritbondLabel = true;
 
         // positioning
-        public Dictionary<string, PositionProfile> PositionProfiles = new(4);
+        public Dictionary<string, PositionProfile> PositionProfiles = new();
 
         /// <summary>
         /// Flag indicating the config was freshly created and needs an initial save.
@@ -158,24 +152,15 @@ namespace RepairMe
             return config;
         }, System.Threading.LazyThreadSafetyMode.ExecutionAndPublication);
 
-        /// <summary>Upgrades a loaded configuration to <see cref="CurrentVersion"/>; returns true when anything changed.</summary>
+        /// <summary>Upgrades a loaded configuration to <see cref="Settings.Version"/>; returns true when anything changed.</summary>
         internal bool Migrate()
         {
-            if (Version >= CurrentVersion)
+            if (Version >= Settings.Version)
                 return false;
 
-            if (Version == 0)
-            {
-                PositionsMigrated = false;
-                Version = 1;
-            }
-
-            if (Version < 2)
-            {
-                foreach (var profile in PositionProfiles.Values)
-                    profile.MigrateLegacyAlertPositions();
-                Version = CurrentVersion;
-            }
+            foreach (var profile in PositionProfiles.Values)
+                profile.MigrateLegacyAlertPositions();
+            Version = Settings.Version;
 
             return true;
         }
@@ -190,7 +175,7 @@ namespace RepairMe
             }
             catch (Exception ex)
             {
-                RepairMe.Log.Warning(ex, "[RepairMe] Failed to save plugin configuration");
+                RepairMe.Log.Warning(ex, "Failed to save plugin configuration");
             }
         }
 

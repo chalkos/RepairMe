@@ -5,8 +5,8 @@ namespace RepairMe.Tests;
 
 public class EquipmentAnalysisTests
 {
-    private const int OffHand = RepairMeConstants.Equipment.SlotOffHand;
-    private const int Head = RepairMeConstants.Equipment.SlotHead;
+    private const int OffHand = Equipment.SlotOffHand;
+    private const int Head = Equipment.SlotHead;
 
     [Fact]
     public void Spiritbond_filter_returns_percent_extremes_and_fractional_points()
@@ -60,7 +60,6 @@ public class EquipmentAnalysisTests
     [Theory]
     [InlineData(123u, 123u)]
     [InlineData(1_000_123u, 123u)]
-    [InlineData(500_042u, 500_042u)]
     [InlineData(0u, 0u)]
     public void Item_ids_drop_the_high_quality_offset(uint raw, uint expected)
         => Assert.Equal(expected, EquipmentAnalysis.NormalizeItemId(raw));
@@ -74,6 +73,16 @@ public class EquipmentAnalysisTests
 
         Assert.Equal(count, slots.Length);
         Assert.Equal(offHandExpected, slots.Contains(OffHand));
+        Assert.DoesNotContain(Equipment.SlotSoulCrystal, slots);
+    }
+
+    [Fact]
+    public void The_soul_crystal_is_left_out_of_condition_and_spiritbond_figures()
+    {
+        var data = Full((_, condition, _) => condition[Equipment.SlotSoulCrystal] = 0);
+
+        Assert.Equal(Equipment.FullPercent, data.LowestConditionPercent);
+        Assert.Equal(-1f, data.SpiritbondPercents[Equipment.SlotSoulCrystal]);
     }
 
     [Fact]
@@ -82,7 +91,7 @@ public class EquipmentAnalysisTests
         var data = Full((ids, _, _) =>
         {
             ids[Head] = 0;
-            ids[RepairMeConstants.Equipment.SlotRing2] = 0;
+            ids[Equipment.SlotRing2] = 0;
         });
 
         var result = EquipmentAnalysis.GetMissingGear(data, false);
@@ -131,7 +140,7 @@ public class EquipmentAnalysisTests
         {
             ids[OffHand] = 0;
             spiritbond[Head] = 10000;
-            spiritbond[RepairMeConstants.Equipment.SlotBody] = 10000;
+            spiritbond[Equipment.SlotBody] = 10000;
         });
 
         var summary = EquipmentAnalysis.GetEquipmentSummary(data, true, 40f);

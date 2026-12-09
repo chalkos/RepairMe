@@ -1,11 +1,37 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Dalamud.Plugin.Services;
 using Lumina.Excel;
-using GameDataConstants = RepairMe.RepairMeConstants.GameData;
-using PlayerConstants = RepairMe.RepairMeConstants.Player;
 
 namespace RepairMe
 {
+    /// <summary>
+    /// The lowest level at which an off-hand tool unlocks for the job category of a main-hand tool, read from the Item sheet
+    /// once per category.
+    /// </summary>
+    internal sealed class OffHandUnlockLevels(ExcelSheet<Lumina.Excel.Sheets.Item> items)
+    {
+        private readonly Dictionary<uint, int> _byCategory = new();
+
+        /// <summary>The unlock level, or <see cref="int.MaxValue"/> when the item or its off-hand tools are unknown.</summary>
+        public int For(uint mainHandItemId)
+        {
+            if (items.GetRowOrDefault(mainHandItemId) is not { RowId: > 0 } mainHand || mainHand.ClassJobCategory.RowId == 0)
+                return int.MaxValue;
+
+            var category = mainHand.ClassJobCategory.RowId;
+            if (!_byCategory.TryGetValue(category, out var level))
+                _byCategory[category] = level = items
+                    .Where(item => item.ClassJobCategory.RowId == category && item.EquipSlotCategory.ValueNullable is { OffHand: 1 })
+                    .Select(item => (int)item.LevelEquip)
+                    .DefaultIfEmpty(int.MaxValue)
+                    .Min();
+
+            return level;
+        }
+    }
+
     /// <summary>
     /// Player state helpers used by equipment checks and debug display.
     /// </summary>
@@ -19,56 +45,51 @@ namespace RepairMe
             return $"{playerState.CharacterName} @ {playerState.CurrentWorld.Value.Name}";
         }
 
-        /// <summary>
-        /// Returns the current class/job abbreviation from the ClassJobAbbrevs lookup.
-        /// </summary>
-        internal static string GetClassJobAbbreviation(ushort classJobId)
+        /// <summary>Localized abbreviation from the ClassJob sheet, falling back to the name for the abbreviation-less Adventurer row.</summary>
+        internal static string GetClassJobAbbreviation(uint classJobId, ExcelSheet<Lumina.Excel.Sheets.ClassJob> classJobs)
         {
-            return PlayerConstants.ClassJobAbbrevs.TryGetValue(classJobId, out var abbr) ? abbr : "Unknown";
+            if (classJobs.GetRowOrDefault(classJobId) is not { } row)
+                return "Unknown";
+
+            var abbreviation = row.Abbreviation.ExtractText();
+            return abbreviation.Length > 0 ? abbreviation : row.Name.ExtractText();
         }
 
-        internal static string GetClassJobAbbreviation(IPlayerState playerState)
+        internal static string GetClassJobAbbreviation(IPlayerState playerState, ExcelSheet<Lumina.Excel.Sheets.ClassJob> classJobs)
         {
-            return GetClassJobAbbreviation((ushort)playerState.ClassJob.RowId);
+            return GetClassJobAbbreviation(playerState.ClassJob.RowId, classJobs);
         }
 
-        internal static string GetClassJobFullName(IPlayerState playerState, ExcelSheet<Lumina.Excel.Sheets.ClassJob>? classJobs)
+        internal static string GetClassJobFullName(IPlayerState playerState, ExcelSheet<Lumina.Excel.Sheets.ClassJob> classJobs)
         {
             if (!playerState.IsLoaded)
                 return "N/A";
 
-            var classJobRow = classJobs?.GetRow(playerState.ClassJob.RowId);
+            var classJobRow = classJobs.GetRowOrDefault(playerState.ClassJob.RowId);
             return classJobRow is { RowId: > 0 } validClassJob
                 ? CapitalizeFirst($"{validClassJob.Name}")
                 : "Unknown";
         }
 
         /// <summary>
-        /// Returns true if the current job requires an offhand item.
+        /// Land and hand jobs expect an off-hand tool once their level reaches the lowest level that tool unlocks at;
+        /// every other job expects one when its main-hand item allows it. Neither expects one without a main-hand item.
         /// </summary>
-        internal static bool IsOffHandExpected(ushort classJobId, byte level, uint mainHandItemId, Func<uint, uint> itemCategoryOf)
+        internal static bool IsOffHandExpected(bool isLandOrHand, byte level, uint mainHandItemId, Func<uint, bool> allowsOffHand, Func<uint, int> offHandUnlockLevelOf)
         {
-            // Fisher special case: spearfishing gig requires level >= 61.
-            if (classJobId == 18)
-                return level >= 61;
+            if (mainHandItemId == 0)
+                return false;
 
-            if (PlayerConstants.OneHandedCasterJobs.Contains(classJobId))
-                return mainHandItemId != 0
-                       && IsOneHandedCasterCategory(itemCategoryOf(EquipmentAnalysis.NormalizeItemId(mainHandItemId)));
-
-            return PlayerConstants.JobsRequiringOffHand.Contains(classJobId);
+            var normalizedMainHand = EquipmentAnalysis.NormalizeItemId(mainHandItemId);
+            return isLandOrHand ? level >= offHandUnlockLevelOf(normalizedMainHand) : allowsOffHand(normalizedMainHand);
         }
 
-        internal static bool IsOneHandedCasterCategory(uint itemUiCategory)
-            => itemUiCategory == GameDataConstants.ItemCategoryOneHandedThaumaturge
-               || itemUiCategory == GameDataConstants.ItemCategoryOneHandedConjurer;
-
-        /// <summary>Looks up an item's ItemUICategory row id (0 when the item is unknown).</summary>
-        internal static Func<uint, uint> ItemCategoryLookup(ExcelSheet<Lumina.Excel.Sheets.Item> sheet)
+        /// <summary>Whether an item's equip slot category permits an off-hand item (false when the item is unknown).</summary>
+        internal static Func<uint, bool> OffHandAllowedLookup(ExcelSheet<Lumina.Excel.Sheets.Item> sheet)
             => normalizedItemId =>
             {
-                var itemRow = sheet.GetRow(normalizedItemId);
-                return itemRow.RowId == 0 ? 0u : itemRow.ItemUICategory.RowId;
+                var itemRow = sheet.GetRowOrDefault(normalizedItemId);
+                return itemRow is { RowId: > 0 } item && item.EquipSlotCategory.ValueNullable is { OffHand: >= 0 };
             };
 
         private static string CapitalizeFirst(string value)
