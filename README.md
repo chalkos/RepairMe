@@ -51,7 +51,7 @@ Building and testing need a Dalamud install. Set `DALAMUD_HOME` to its dev folde
   * job abbreviations, off-hand rules and equipment slot indices come from the game data
   * the equipped container is read as 14 slots, leaving the soul crystal out of condition and spiritbond figures
   * crafters and gatherers expect their off-hand tool only from the level it can be equipped
-  * the Beastmaster's off-hand is recognised
+  * off-hand detection follows the game data, so jobs added later, such as the Beastmaster, work without code changes
   * the debug window shows the game UI state, active condition flags and equipped container size
   * every constant lives in one file, enforced by a build analyzer
 * v2.0.1
