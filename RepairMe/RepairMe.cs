@@ -25,10 +25,10 @@ namespace RepairMe
         [PluginService] internal static IPlayerState            PlayerState     { get; private set; } = null!;
         [PluginService] internal static IPluginLog              Log             { get; private set; } = null!;
         [PluginService] internal static IDtrBar                 DtrBar          { get; private set; } = null!;
-        private EquipmentScanner? equipmentScanner;
-        private EquipmentTracker? tracker;
+        private readonly EquipmentScanner equipmentScanner;
+        private readonly EquipmentTracker tracker;
 
-        private PluginUi? ui;
+        private readonly PluginUi ui;
         private bool disposed;
 
         // Dalamud loads plugins on a single thread, so concurrent access to Instance is not a concern.
@@ -71,11 +71,6 @@ namespace RepairMe
 
             disposed = true;
 
-            var pluginInterface = PluginInterface;
-            var commandManager = Commands;
-            var pluginUi = ui;
-            var handler = tracker;
-            var scanner = equipmentScanner;
             var log = Log;
 
             try
@@ -84,7 +79,7 @@ namespace RepairMe
                 {
                     try
                     {
-                        commandManager?.RemoveHandler(CommandConstants.PluginCommand);
+                        Commands.RemoveHandler(CommandConstants.PluginCommand);
                     }
                     catch (InvalidOperationException)
                     {
@@ -94,30 +89,18 @@ namespace RepairMe
 
                 TryCleanup(() =>
                 {
-                    if (pluginInterface == null || pluginUi == null)
-                        return;
-
-                    pluginInterface.UiBuilder.Draw -= pluginUi.Draw;
-                    pluginInterface.UiBuilder.OpenMainUi -= pluginUi.ToggleSettingsVisibility;
-                    pluginInterface.UiBuilder.OpenConfigUi -= pluginUi.ToggleSettingsVisibility;
+                    PluginInterface.UiBuilder.Draw -= ui.Draw;
+                    PluginInterface.UiBuilder.OpenMainUi -= ui.ToggleSettingsVisibility;
+                    PluginInterface.UiBuilder.OpenConfigUi -= ui.ToggleSettingsVisibility;
                 }, log, "unsubscribe UI builder handlers");
 
-                TryCleanup(() =>
-                {
-                    if (handler != null && pluginUi != null)
-                        handler.EquipmentChanged -= pluginUi.OnEquipmentChanged;
-                }, log, "unsubscribe equipment change handler");
-
-                TryCleanup(() => pluginUi?.Dispose(), log, "dispose plugin UI");
-                TryCleanup(() => handler?.Dispose(), log, "dispose event handler");
-                TryCleanup(() => scanner?.Dispose(), log, "dispose equipment scanner");
+                TryCleanup(() => tracker.EquipmentChanged -= ui.OnEquipmentChanged, log, "unsubscribe equipment change handler");
+                TryCleanup(ui.Dispose, log, "dispose plugin UI");
+                TryCleanup(tracker.Dispose, log, "dispose event handler");
+                TryCleanup(equipmentScanner.Dispose, log, "dispose equipment scanner");
             }
             finally
             {
-                ui = null;
-                tracker = null;
-                equipmentScanner = null;
-
                 PluginInterface = null!;
                 Commands = null!;
                 GameData = null!;
@@ -133,7 +116,7 @@ namespace RepairMe
             }
         }
 
-        private static void TryCleanup(Action cleanup, IPluginLog? log, string operation)
+        private static void TryCleanup(Action cleanup, IPluginLog log, string operation)
         {
             try
             {
@@ -141,7 +124,7 @@ namespace RepairMe
             }
             catch (Exception ex)
             {
-                log?.Warning(ex, $"[RepairMe] Failed to {operation} during disposal");
+                log.Warning(ex, $"[RepairMe] Failed to {operation} during disposal");
             }
         }
     }

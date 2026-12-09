@@ -1,4 +1,5 @@
 using System.Numerics;
+using Newtonsoft.Json;
 using Xunit;
 
 namespace RepairMe.Tests;
@@ -34,17 +35,31 @@ public class ConfigurationMigrationTests
     }
 
     [Fact]
-    public void Version_0_configs_also_re_migrate_positions()
+    public void Version_0_configs_also_fold_legacy_alert_positions()
     {
-        var conf = new Configuration { Version = 0, PositionsMigrated = true };
+        var conf = new Configuration { Version = 0 };
         conf.PositionProfiles["1920x1080"] = LegacyProfile();
 
         Assert.True(conf.Migrate());
 
-        Assert.False(conf.PositionsMigrated);
         Assert.Equal(Configuration.CurrentVersion, conf.Version);
         Assert.Equal(new Vector2(111, 222), conf.PositionProfiles["1920x1080"].AlertCondition);
     }
+
+    [Fact]
+    public void Saved_configs_with_integer_orientations_and_retired_fields_still_load()
+    {
+        var conf = JsonConvert.DeserializeObject<Configuration>(
+            """{ "PositionsMigrated": false, "BarConditionOrientation": 3, "BarSpiritbondOrientation": 1 }""")!;
+
+        Assert.Equal(BarOrientation.BottomToTop, conf.BarConditionOrientation);
+        Assert.Equal(BarOrientation.RightToLeft, conf.BarSpiritbondOrientation);
+    }
+
+    [Fact]
+    public void Orientations_are_saved_as_integers()
+        => Assert.Contains("\"BarConditionOrientation\":2",
+            JsonConvert.SerializeObject(new Configuration { BarConditionOrientation = BarOrientation.TopToBottom }));
 
     [Fact]
     public void Current_configs_are_left_untouched()

@@ -90,21 +90,13 @@ namespace RepairMe
         }
 
         private static AlertKind GetConditionAlertKind(float condition, bool isAlt, Configuration conf)
-        {
-            var criticalThreshold = isAlt ? conf.ThresholdConditionCriticalAlt : conf.ThresholdConditionCritical;
-            var lowThreshold = isAlt ? conf.ThresholdConditionLowAlt : conf.ThresholdConditionLow;
-
-            if (condition <= criticalThreshold)
-                return conf.AlertConditionCriticalEnabled ? AlertKind.Critical : AlertKind.Normal;
-
-            if (InRange(condition, criticalThreshold, lowThreshold))
-                return conf.AlertConditionLowEnabled ? AlertKind.Alert : AlertKind.Normal;
-
-            if (condition < 100 && condition > lowThreshold)
-                return conf.AlertConditionRepairableEnabled ? AlertKind.Repairable : AlertKind.Normal;
-
-            return AlertKind.Normal;
-        }
+            => ConditionThresholds.For(conf, isAlt).Classify(condition) switch
+            {
+                ConditionBand.Critical when conf.AlertConditionCriticalEnabled => AlertKind.Critical,
+                ConditionBand.Low when conf.AlertConditionLowEnabled => AlertKind.Alert,
+                ConditionBand.Worn when conf.AlertConditionRepairableEnabled => AlertKind.Repairable,
+                _ => AlertKind.Normal,
+            };
 
         private static AlertEvaluationResult BuildConditionAlert(AlertKind kind, Configuration conf, bool changed)
         {
@@ -134,9 +126,6 @@ namespace RepairMe
                 _ => AlertEvaluationResult.Inactive(changed),
             };
         }
-
-        private static bool InRange(float value, float belowExclusive, float atOrBelowInclusive)
-            => value <= atOrBelowInclusive && value > belowExclusive;
 
         private static string FormatMissingGearText(string configuredText, string slotName)
         {

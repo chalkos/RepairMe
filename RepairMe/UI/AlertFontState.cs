@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Dalamud.Interface;
 using Dalamud.Interface.ManagedFontAtlas;
 
 namespace RepairMe
@@ -14,9 +15,13 @@ namespace RepairMe
         private const int MaxHandles = 12;
         private readonly Dictionary<float, (IFontHandle Handle, long LastUsed)> _handles = new();
         private readonly object _lock = new();
+        private readonly IUiBuilder _uiBuilder;
         private long _tick;
 
-        public IFontHandle? GetOrAdd(float scale, Func<float, IFontHandle> factory)
+        public AlertFontState(IUiBuilder uiBuilder) => _uiBuilder = uiBuilder;
+
+        /// <summary>The default Dalamud font at <paramref name="scale"/> times its default size.</summary>
+        public IFontHandle GetOrAdd(float scale)
         {
             lock (_lock)
             {
@@ -43,7 +48,9 @@ namespace RepairMe
                     _handles.Remove(oldest.Key);
                 }
 
-                var result = factory(roundedScale);
+                var targetFontSize = UiBuilder.DefaultFontSizePx * roundedScale;
+                var result = _uiBuilder.FontAtlas.NewDelegateFontHandle(e =>
+                    e.OnPreBuild(tk => tk.AddDalamudDefaultFont(targetFontSize)));
                 _handles[roundedScale] = (result, _tick);
                 return result;
             }

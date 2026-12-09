@@ -11,7 +11,6 @@ namespace RepairMe
         public const int CurrentVersion = 2;
 
         public int Version { get; set; } = CurrentVersion;
-        public bool PositionsMigrated = true;
         public bool HideUiWhenOccupied = true;
         public Dictionary<ulong, string> AltCharacters = new();
         public int ThresholdConditionLow = 50;
@@ -26,7 +25,7 @@ namespace RepairMe
         public bool BarConditionEnabled = true;
         public float BarConditionRounding = 5f;
         public Vector2 BarConditionSize = new(470, 2);
-        public int BarConditionOrientation = 0;
+        public BarOrientation BarConditionOrientation = BarOrientation.LeftToRight;
         public float BarConditionBorderSize = 0;
         public Vector4 BarConditionOkColor = new(0.5f, 0.9f, 0, 1);
         public Vector4 BarConditionOkBackground = DefaultBarBackground;
@@ -41,7 +40,7 @@ namespace RepairMe
         public float BarSpiritbondRounding = 5f;
         public bool BarSpiritbondShowAllItems = false;
         public Vector2 BarSpiritbondSize = new(470, 2);
-        public int BarSpiritbondOrientation = 0;
+        public BarOrientation BarSpiritbondOrientation = BarOrientation.LeftToRight;
         public float BarSpiritbondBorderSize = 0;
         public Vector4 BarSpiritbondProgressColor = new(0.12f, 0.81f, 0.88f, 0.4f);
         public Vector4 BarSpiritbondPointsColor = new(0.9f, 0.7f, 0, 1);
@@ -117,9 +116,9 @@ namespace RepairMe
         public bool AlertMissingGearShortcut = false;
 
         // alert sounds
-        public uint ConditionAlertSfx = 39;
-        public uint SpiritbondAlertSfx = 39;
-        public uint MissingAlertSfx = 39;
+        public uint ConditionAlertSfx = RepairMeConstants.Ui.DefaultAlertSfx;
+        public uint SpiritbondAlertSfx = RepairMeConstants.Ui.DefaultAlertSfx;
+        public uint MissingAlertSfx = RepairMeConstants.Ui.DefaultAlertSfx;
 
         // DTR bar slot labels
         public bool ShowDtrConditionLabel = true;
@@ -164,18 +163,9 @@ namespace RepairMe
             if (Version >= CurrentVersion)
                 return false;
 
-            if (Version == 0)
-            {
-                PositionsMigrated = false;
-                Version = 1;
-            }
-
-            if (Version < 2)
-            {
-                foreach (var profile in PositionProfiles.Values)
-                    profile.MigrateLegacyAlertPositions();
-                Version = CurrentVersion;
-            }
+            foreach (var profile in PositionProfiles.Values)
+                profile.MigrateLegacyAlertPositions();
+            Version = CurrentVersion;
 
             return true;
         }

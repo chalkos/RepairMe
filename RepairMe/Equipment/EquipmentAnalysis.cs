@@ -25,9 +25,9 @@ namespace RepairMe
     {
         internal static uint NormalizeItemId(uint itemId) => itemId % 1_000_000u;
 
-        internal static int GetItemLevel(uint itemId, ExcelSheet<Lumina.Excel.Sheets.Item>? items)
+        internal static int GetItemLevel(uint itemId, ExcelSheet<Lumina.Excel.Sheets.Item> items)
         {
-            if (itemId == 0 || items == null) return 0;
+            if (itemId == 0) return 0;
 
             var row = items.GetRow(NormalizeItemId(itemId));
             return row.RowId != 0 ? (int)row.LevelItem.RowId : 0;
@@ -36,7 +36,7 @@ namespace RepairMe
         internal static SpiritbondFilterResult FilterSpiritbondByItemLevel(
             EquipmentData? equipment,
             int minLevel,
-            ExcelSheet<Lumina.Excel.Sheets.Item>? items)
+            ExcelSheet<Lumina.Excel.Sheets.Item> items)
             => FilterSpiritbondByItemLevel(equipment, minLevel, itemId => GetItemLevel(itemId, items));
 
         internal static SpiritbondFilterResult FilterSpiritbondByItemLevel(
@@ -73,19 +73,21 @@ namespace RepairMe
                 : new SpiritbondFilterResult(highest, lowest, points.ToArray(), highestSlot);
         }
 
-        /// <summary>Whether the job expects an off-hand; false when the item sheet or equipment is unavailable.</summary>
+        /// <summary>Whether the job expects an off-hand; false when no equipment has been scanned.</summary>
         internal static bool ResolveOffHandExpected(
             EquipmentData? equipment,
             ushort classJobId,
             byte level,
-            ExcelSheet<Lumina.Excel.Sheets.Item>? items)
+            ExcelSheet<Lumina.Excel.Sheets.Item> items,
+            ExcelSheet<Lumina.Excel.Sheets.ClassJob> classJobs)
         {
-            if (!equipment.HasValue || items == null)
+            if (!equipment.HasValue)
                 return false;
 
             var ids = equipment.Value.Id;
             uint mainHandItemId = ids.Length > EquipmentConstants.SlotMainHand ? ids[EquipmentConstants.SlotMainHand] : 0;
-            return PlayerInfo.IsOffHandExpected(classJobId, level, mainHandItemId, PlayerInfo.ItemCategoryLookup(items));
+            var classJobCategoryId = classJobs.GetRowOrDefault(classJobId)?.ClassJobCategory.RowId ?? 0;
+            return PlayerInfo.IsOffHandExpected(classJobId, classJobCategoryId, level, mainHandItemId, PlayerInfo.OffHandAllowedLookup(items));
         }
 
         internal static int[] GetExpectedSlotIndices(bool offHandExpected)

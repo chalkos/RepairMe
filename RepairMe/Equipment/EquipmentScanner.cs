@@ -18,7 +18,6 @@ namespace RepairMe
         private readonly Stopwatch _scanTimer;
         private long _lastScanElapsedMs;
         private bool _isScanning;
-        private bool _disposed;
 
         public EquipmentData BuildEquipmentData => new(idValues, conditionValues, spiritbondValues);
 
@@ -30,40 +29,25 @@ namespace RepairMe
             spiritbondValues = new ushort[EquipmentConstants.ContainerSize];
             idValues = new uint[EquipmentConstants.ContainerSize];
 
-            // Guard against null static DI accessors before subscribing.
             // ClientState lifecycle subscriptions are owned by the constructor/Dispose,
             // while Framework.Update scan subscriptions are owned by Enable/DisableScanning.
-            if (RepairMe.ClientState != null)
-            {
-                RepairMe.ClientState.Login += ClientStateOnLogin;
-                RepairMe.ClientState.Logout += ClientStateOnLogout;
-                RepairMe.ClientState.EnterPvP += DisableScanning;
-                RepairMe.ClientState.LeavePvP += EnableScanning;
-            }
+            RepairMe.ClientState.Login += ClientStateOnLogin;
+            RepairMe.ClientState.Logout += ClientStateOnLogout;
+            RepairMe.ClientState.EnterPvP += DisableScanning;
+            RepairMe.ClientState.LeavePvP += EnableScanning;
 
             EnableScanning();
         }
 
         public void Dispose()
         {
-            if (_disposed)
-                return;
-
-            _disposed = true;
-
-            var framework = RepairMe.Framework;
-            if (framework != null)
-                framework.Update -= GetConditionInfo;
+            RepairMe.Framework.Update -= GetConditionInfo;
             _isScanning = false;
 
-            var clientState = RepairMe.ClientState;
-            if (clientState != null)
-            {
-                clientState.Login -= ClientStateOnLogin;
-                clientState.Logout -= ClientStateOnLogout;
-                clientState.EnterPvP -= DisableScanning;
-                clientState.LeavePvP -= EnableScanning;
-            }
+            RepairMe.ClientState.Login -= ClientStateOnLogin;
+            RepairMe.ClientState.Logout -= ClientStateOnLogout;
+            RepairMe.ClientState.EnterPvP -= DisableScanning;
+            RepairMe.ClientState.LeavePvP -= EnableScanning;
 
             NotificationTarget = null;
         }
@@ -74,26 +58,17 @@ namespace RepairMe
 
         private void EnableScanning()
         {
-            if (_disposed) return;
             if (_isScanning) return; // Prevent duplicate scan subscriptions
 
-            var framework = RepairMe.Framework;
-            if (framework == null) return;
-
-            // Re-subscribe to Framework.Update to resume scanning.
-            framework.Update += GetConditionInfo;
+            RepairMe.Framework.Update += GetConditionInfo;
             _isScanning = true;
         }
 
         private void DisableScanning()
         {
-            if (_disposed) return;
             if (!_isScanning) return;
 
-            // Unsubscribe from framework to stop scanning.
-            var framework = RepairMe.Framework;
-            if (framework != null)
-                framework.Update -= GetConditionInfo;
+            RepairMe.Framework.Update -= GetConditionInfo;
             _isScanning = false;
 
             // Note: Do NOT unsubscribe from ClientState events here.
@@ -103,8 +78,6 @@ namespace RepairMe
 
         private void GetConditionInfo(IFramework framework)
         {
-            if (_disposed) return;
-
             var elapsedMs = _scanTimer.ElapsedMilliseconds;
             if (elapsedMs - _lastScanElapsedMs < ScannerConstants.ThrottleIntervalMs) return;
             _lastScanElapsedMs = elapsedMs;

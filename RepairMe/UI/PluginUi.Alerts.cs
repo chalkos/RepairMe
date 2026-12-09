@@ -18,7 +18,6 @@ namespace RepairMe
 
         private bool IsAlt()
         {
-            if (PlayerState == null) return false;
             return Conf.AltCharacters.ContainsKey(PlayerState.ContentId);
         }
 
@@ -27,9 +26,9 @@ namespace RepairMe
 
         private ConditionAlertState ComputeConditionAlertState()
         {
-            var alert = _const._alertStateEvaluator.EvaluateCondition(_const.condition, IsAlt(), Conf);
+            var alert = _alertStateEvaluator.EvaluateCondition(_metrics.Condition, IsAlt(), Conf);
             if (alert.Changed && alert.IsActive)
-                CreateTransientWindow(Conf.ConditionAlertSfx);
+                AlertSound.Play(Conf.ConditionAlertSfx);
 
             return _conditionAlertCache = new ConditionAlertState(
                 alert.IsActive,
@@ -68,26 +67,26 @@ namespace RepairMe
         private MissingGearAlertState ComputeMissingGearAlertState()
         {
             if (!Conf.AlertMissingGearEnabled || !PlayerState.IsLoaded)
-                return ApplyMissingGearAlert(_const._alertStateEvaluator.EvaluateMissingGear(new MissingGearResult(false, string.Empty), 0, Environment.TickCount64, Conf));
+                return ApplyMissingGearAlert(_alertStateEvaluator.EvaluateMissingGear(new MissingGearResult(false, string.Empty), 0, Environment.TickCount64, Conf));
 
             ushort classJobId = (ushort)PlayerState.ClassJob.RowId;
             byte level = (byte)PlayerState.Level;
-            var key = (tracker.EquipmentVersion, classJobId, level, _const.Items != null);
+            var key = (tracker.EquipmentVersion, classJobId, level);
             if (key != _missingGearKey)
             {
                 _missingGearKey = key;
                 var equipment = tracker.GetLastEquipmentData();
-                var offHandExpected = EquipmentAnalysis.ResolveOffHandExpected(equipment, classJobId, level, _const.Items);
+                var offHandExpected = EquipmentAnalysis.ResolveOffHandExpected(equipment, classJobId, level, Items, ClassJobs);
                 _missingGearResult = EquipmentAnalysis.GetMissingGear(equipment, offHandExpected);
             }
 
-            return ApplyMissingGearAlert(_const._alertStateEvaluator.EvaluateMissingGear(_missingGearResult, classJobId, Environment.TickCount64, Conf));
+            return ApplyMissingGearAlert(_alertStateEvaluator.EvaluateMissingGear(_missingGearResult, classJobId, Environment.TickCount64, Conf));
         }
 
         private MissingGearAlertState ApplyMissingGearAlert(AlertEvaluationResult alert)
         {
             if (Conf.AlertMissingGearEnabled && alert.Changed && alert.IsActive)
-                CreateTransientWindow(Conf.MissingAlertSfx);
+                AlertSound.Play(Conf.MissingAlertSfx);
 
             return _missingGearAlertCache = new MissingGearAlertState(
                 alert.IsActive,
@@ -105,9 +104,9 @@ namespace RepairMe
 
         private void ComputeSpiritbondAlertState()
         {
-            var active = Conf.AlertSpiritbondFullEnabled && _const.spiritbond >= UiConstants.SpiritbondFullThreshold;
+            var active = Conf.AlertSpiritbondFullEnabled && _metrics.Spiritbond >= UiConstants.SpiritbondFullThreshold;
             if (active && !_spiritbondAlertActive)
-                CreateTransientWindow(Conf.SpiritbondAlertSfx);
+                AlertSound.Play(Conf.SpiritbondAlertSfx);
 
             _spiritbondAlertActive = active;
         }

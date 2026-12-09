@@ -50,19 +50,12 @@ namespace RepairMe
                     RepairMe.Chat.PrintError("RepairMe is disabled while in a PvP area");
                     break;
                 default:
-                    _const.settingsVisible = !_const.settingsVisible;
+                    _settingsWindow.ToggleVisible();
                     break;
             }
         }
 
-        private void ToggleDebugVisibility()
-        {
-            var visible = !(_const.debugWindow?.IsOpen ?? _const.debugVisible);
-            _const.debugVisible = visible;
-
-            if (_const.debugWindow != null)
-                _const.debugWindow.IsOpen = visible;
-        }
+        private void ToggleDebugVisibility() => _debugWindow.ToggleVisible();
 
         private void HandleConditionCommand(string[] sub, Configuration c)
         {
@@ -242,7 +235,7 @@ namespace RepairMe
             }
             catch (Exception e)
             {
-                RepairMe.Log?.Error(e, "Could not use general action repair");
+                RepairMe.Log.Error(e, "Could not use general action repair");
             }
         }
 
@@ -255,7 +248,7 @@ namespace RepairMe
             }
             catch (Exception e)
             {
-                RepairMe.Log?.Error(e, "Could not use general action materia extraction");
+                RepairMe.Log.Error(e, "Could not use general action materia extraction");
             }
         }
     }

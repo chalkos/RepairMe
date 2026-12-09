@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Numerics;
-using Dalamud.Bindings.ImGui;
 using Lumina.Excel;
 using EquipmentConstants = RepairMe.RepairMeConstants.Equipment;
 
@@ -13,10 +12,10 @@ namespace RepairMe
         // Item data is static per ID, so entries never need invalidating.
         private readonly Dictionary<uint, (string ItemLevel, string ItemName)> _luminaCache = new();
 
-        private TableRootItem.TableRow[] BuildEquipmentDebugRows(EquipmentData equipmentData,
-            ExcelSheet<Lumina.Excel.Sheets.Item>? itemSheet)
+        private TableRow[] BuildEquipmentDebugRows(EquipmentData equipmentData,
+            ExcelSheet<Lumina.Excel.Sheets.Item> itemSheet)
         {
-            var rows = new List<TableRootItem.TableRow>(EquipmentConstants.ContainerSize);
+            var rows = new List<TableRow>(EquipmentConstants.ContainerSize);
             for (int slotIndex = 0; slotIndex < EquipmentConstants.ContainerSize; slotIndex++)
             {
                 var rawItemId = equipmentData.Id[slotIndex];
@@ -37,7 +36,7 @@ namespace RepairMe
                     itemName = cached.ItemName;
                 }
 
-                rows.Add(UiItem.TableRow(new[]
+                rows.Add(new TableRow(new[]
                 {
                     slotIndex.ToString(),
                     EquipmentConstants.SlotNames[slotIndex],
@@ -52,23 +51,26 @@ namespace RepairMe
             return rows.ToArray();
         }
 
-        private TableRootItem.TableRow[] BuildPositionProfileDebugRows(IEnumerable<PositionProfile> profiles,
+        private static TableRow[] BuildPositionProfileDebugRows(IEnumerable<PositionProfile> profiles,
             Vector2 conditionBarSize, Vector2 spiritbondBarSize)
         {
-            var rows = new List<TableRootItem.TableRow>();
+            var rows = new List<TableRow>();
             foreach (var profile in profiles)
             {
-                rows.Add(UiItem.TableRow(new[]
+                rows.Add(new TableRow(new[]
                 {
                     profile.Id,
                     FormatDebugPosition(profile.AlertCondition),
                     FormatDebugPosition(profile.PercentCondition),
                     FormatDebugPosition(profile.BarCondition),
                     FormatDebugPosition(conditionBarSize),
+                    FormatDebugPosition(profile.ConditionLabel),
                     FormatDebugPosition(profile.AlertSpiritbond),
                     FormatDebugPosition(profile.PercentSpiritbond),
                     FormatDebugPosition(profile.BarSpiritbond),
                     FormatDebugPosition(spiritbondBarSize),
+                    FormatDebugPosition(profile.SpiritbondLabel),
+                    FormatDebugPosition(profile.AlertMissingGear),
                 }));
             }
 
@@ -76,13 +78,12 @@ namespace RepairMe
         }
 
         private static (string ItemLevel, string ItemName) GetEquipmentDebugItemInfo(uint rawItemId,
-            ExcelSheet<Lumina.Excel.Sheets.Item>? itemSheet)
+            ExcelSheet<Lumina.Excel.Sheets.Item> itemSheet)
         {
             if (rawItemId == 0)
                 return ("0", "Unknown");
 
-            var baseItemId = EquipmentAnalysis.NormalizeItemId(rawItemId);
-            var itemRow = baseItemId == 0 ? null : itemSheet?.GetRow(baseItemId);
+            var itemRow = itemSheet.GetRowOrDefault(EquipmentAnalysis.NormalizeItemId(rawItemId));
             if (itemRow is not { RowId: > 0 } validItem)
                 return ("N/A", "Unknown");
 
@@ -106,7 +107,7 @@ namespace RepairMe
         // The debug window shows many lines from one summary; build it once per frame.
         private string DebugLine(Func<DebugEquipmentSummary, string> format)
         {
-            var frame = ImGui.GetFrameCount();
+            var frame = UiFrame.Number;
             if (frame != _debugSummaryFrame)
             {
                 _debugSummaryFrame = frame;
@@ -121,9 +122,9 @@ namespace RepairMe
         {
             ushort classJobId = (ushort)PlayerState.ClassJob.RowId;
             byte level = (byte)PlayerState.Level;
-            float lowThresholdPercent = Conf.ThresholdConditionLow;
+            float lowThresholdPercent = ConditionThresholds.For(Conf, IsAlt()).Low;
 
-            bool offHandExpected = EquipmentAnalysis.ResolveOffHandExpected(equipmentData, classJobId, level, _const.Items);
+            bool offHandExpected = EquipmentAnalysis.ResolveOffHandExpected(equipmentData, classJobId, level, Items, ClassJobs);
             int equippedSlotCount = EquipmentAnalysis.GetExpectedEquippedSlotCount(equipmentData, offHandExpected);
             EquipmentSummary summary = EquipmentAnalysis.GetEquipmentSummary(equipmentData, offHandExpected, lowThresholdPercent);
             string lowestCondition = $"{equipmentData.LowestConditionPercent:F2} ({EquipmentConstants.SlotNames[equipmentData.LowestConditionSlot]})";
