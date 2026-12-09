@@ -60,7 +60,6 @@ public class EquipmentAnalysisTests
     [Theory]
     [InlineData(123u, 123u)]
     [InlineData(1_000_123u, 123u)]
-    [InlineData(500_042u, 500_042u)]
     [InlineData(0u, 0u)]
     public void Item_ids_drop_the_high_quality_offset(uint raw, uint expected)
         => Assert.Equal(expected, EquipmentAnalysis.NormalizeItemId(raw));

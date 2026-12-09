@@ -35,6 +35,8 @@ namespace RepairMe
         private ExcelSheet<Lumina.Excel.Sheets.Item>? _items;
         private ExcelSheet<Lumina.Excel.Sheets.ClassJob>? _classJobs;
         private ExcelSheet<Lumina.Excel.Sheets.Item> Items => _items ??= RepairMe.GameData.GetExcelSheet<Lumina.Excel.Sheets.Item>();
+        private OffHandUnlockLevels? _offHandUnlockLevels;
+        private OffHandUnlockLevels OffHandUnlocks => _offHandUnlockLevels ??= new OffHandUnlockLevels(Items);
         private ExcelSheet<Lumina.Excel.Sheets.ClassJob> ClassJobs => _classJobs ??= RepairMe.GameData.GetExcelSheet<Lumina.Excel.Sheets.ClassJob>();
 
         // Derived equipment view; recomputed only when the equipment or the item-level filter changes.

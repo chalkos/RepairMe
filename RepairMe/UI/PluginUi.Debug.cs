@@ -226,7 +226,7 @@ namespace RepairMe
             byte level = (byte)PlayerState.Level;
             float lowThresholdPercent = ConditionThresholds.For(_config, IsAlt()).Low;
 
-            bool offHandExpected = EquipmentAnalysis.ResolveOffHandExpected(equipmentData, classJobId, level, Items, ClassJobs);
+            bool offHandExpected = EquipmentAnalysis.ResolveOffHandExpected(equipmentData, classJobId, level, Items, ClassJobs, OffHandUnlocks);
             int equippedSlotCount = EquipmentAnalysis.GetExpectedEquippedSlotCount(equipmentData, offHandExpected);
             EquipmentSummary summary = EquipmentAnalysis.GetEquipmentSummary(equipmentData, offHandExpected, lowThresholdPercent);
             string lowestCondition = $"{equipmentData.LowestConditionPercent:F2} ({Equipment.SlotNames[equipmentData.LowestConditionSlot]})";

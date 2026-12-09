@@ -27,9 +27,6 @@ namespace RepairMe
             internal const float ConditionRawPerPercent = FullConditionRaw / FullPercent;
             internal const float SpiritbondRawPerPercent = FullSpiritbondRaw / FullPercent;
 
-            // High-quality items report their base item id plus this offset.
-            internal const uint HighQualityItemIdOffset = 1_000_000u;
-
             // Slot indices are the game's equipped-items container order. The soul crystal is the last slot;
             // it holds no condition or spiritbond, so every slot before it is gear.
             internal const int SlotMainHand = (int)RaptureGearsetModule.GearsetItemIndex.MainHand;
@@ -81,17 +78,6 @@ namespace RepairMe
                 SlotRing1,
                 SlotRing2,
             };
-        }
-
-        internal static class Jobs
-        {
-            // ClassJobCategory RowIds for Disciples of the Land and Hand.
-            internal const uint ClassJobCategoryLand = 32;
-            internal const uint ClassJobCategoryHand = 33;
-
-            // Fisher only equips an off-hand (the spearfishing gig) from this level.
-            internal const uint FisherClassJobId = 18;
-            internal const byte SpearfishingGigLevel = 61;
         }
 
         internal static class GeneralActions
@@ -151,7 +137,7 @@ namespace RepairMe
                                                           ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoDocking;
             internal const float EditingBorderSize = 3f;
             internal static readonly Vector4 EditingBorderColor = new(1f, 0f, 0f, 1f);
-            internal static readonly Vector4 EditingBackground = new(1f, 0f, 0f, 0.3f);
+            internal static readonly Vector4 EditingBackground = EditingBorderColor * new Vector4(1f, 1f, 1f, 0.3f);
             internal const float DragThresholdPixels = 5f;
             internal const float BarPointSize = 1f;
             internal const int LabelPadding = 5;

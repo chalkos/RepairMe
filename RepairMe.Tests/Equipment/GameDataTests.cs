@@ -65,27 +65,46 @@ public class GameDataTests(GameDataFixture fixture) : IClassFixture<GameDataFixt
     }
 
     [GameDataFact]
-    public void Class_job_categories_are_identical_in_every_language()
+    public void The_dohdol_job_index_marks_exactly_the_gathering_and_crafting_jobs()
     {
-        var english = JobRows(fixture.Get(Language.English), Language.English).ToDictionary(j => j.RowId, j => j.ClassJobCategory.RowId);
+        var jobs = JobRows(fixture.Get(Language.English), Language.English).Where(j => j.DohDolJobIndex >= 0).Select(j => j.RowId);
+
+        Assert.Equal(HandJobs.Concat(LandJobs).OrderBy(id => id), jobs);
+    }
+
+    [GameDataFact]
+    public void The_dohdol_job_index_is_identical_in_every_language()
+    {
+        var english = JobRows(fixture.Get(Language.English), Language.English).ToDictionary(j => j.RowId, j => j.DohDolJobIndex);
 
         foreach (var language in GameDataFixture.Languages)
             foreach (var job in JobRows(fixture.Get(language), language))
-                Assert.Equal(english[job.RowId], job.ClassJobCategory.RowId);
+                Assert.Equal(english[job.RowId], job.DohDolJobIndex);
     }
 
     [GameDataFact]
-    public void Land_and_hand_category_ids_cover_exactly_the_gathering_and_crafting_jobs()
+    public void Off_hand_tools_unlock_at_the_level_their_main_hand_tool_category_gives()
     {
-        var jobs = JobRows(fixture.Get(Language.English), Language.English).ToList();
+        var data = fixture.Get(Language.English);
+        var items = data.GetExcelSheet<Item>()!;
+        var uiCategories = data.GetExcelSheet<ItemUICategory>()!;
+        var unlockLevels = new OffHandUnlockLevels(items);
 
-        Assert.Equal(LandJobs, jobs.Where(j => j.ClassJobCategory.RowId == Jobs.ClassJobCategoryLand).Select(j => j.RowId));
-        Assert.Equal(HandJobs, jobs.Where(j => j.ClassJobCategory.RowId == Jobs.ClassJobCategoryHand).Select(j => j.RowId));
+        var byTool = items
+            .Where(item => item.EquipSlotCategory.RowId != 0 && item.EquipSlotCategory.Value.MainHand == 1)
+            .GroupBy(item => uiCategories.GetRow(item.ItemUICategory.RowId).Name.ExtractText())
+            .Where(group => group.Key.EndsWith("Primary Tool"))
+            .ToDictionary(group => group.Key, group => group.Select(item => unlockLevels.For(item.RowId)).Distinct().ToList());
+
+        Assert.Equal(11, byTool.Count);
+        Assert.All(byTool.Values, levels => Assert.Single(levels));
+        Assert.Equal(61, byTool["Fisher's Primary Tool"][0]);
+        Assert.Equal(5, byTool["Carpenter's Primary Tool"][0]);
+        Assert.Equal(1, byTool["Culinarian's Primary Tool"][0]);
+        Assert.Equal(1, byTool["Miner's Primary Tool"][0]);
+        Assert.Equal(1, byTool["Botanist's Primary Tool"][0]);
+        Assert.All(byTool.Where(pair => pair.Key != "Fisher's Primary Tool"), pair => Assert.True(pair.Value[0] <= 5, pair.Key));
     }
-
-    [GameDataFact]
-    public void Fisher_is_the_class_job_the_spearfishing_rule_targets()
-        => Assert.Equal("Fisher", fixture.Get(Language.English).GetExcelSheet<ClassJob>(Language.English)!.GetRow(Jobs.FisherClassJobId).NameEnglish.ExtractText());
 
     [GameDataFact]
     public void Off_hand_is_allowed_exactly_for_shield_caster_and_tool_main_hands()

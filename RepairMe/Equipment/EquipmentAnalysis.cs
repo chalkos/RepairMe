@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Dalamud.Utility;
 using Lumina.Excel;
 
 namespace RepairMe
@@ -22,7 +23,7 @@ namespace RepairMe
 
     internal static class EquipmentAnalysis
     {
-        internal static uint NormalizeItemId(uint itemId) => itemId % Equipment.HighQualityItemIdOffset;
+        internal static uint NormalizeItemId(uint itemId) => ItemUtil.GetBaseId(itemId).ItemId;
 
         internal static int GetItemLevel(uint itemId, ExcelSheet<Lumina.Excel.Sheets.Item> items)
         {
@@ -78,15 +79,16 @@ namespace RepairMe
             ushort classJobId,
             byte level,
             ExcelSheet<Lumina.Excel.Sheets.Item> items,
-            ExcelSheet<Lumina.Excel.Sheets.ClassJob> classJobs)
+            ExcelSheet<Lumina.Excel.Sheets.ClassJob> classJobs,
+            OffHandUnlockLevels unlockLevels)
         {
             if (!equipment.HasValue)
                 return false;
 
             var ids = equipment.Value.Id;
             uint mainHandItemId = ids.Length > Equipment.SlotMainHand ? ids[Equipment.SlotMainHand] : 0;
-            var classJobCategoryId = classJobs.GetRowOrDefault(classJobId)?.ClassJobCategory.RowId ?? 0;
-            return PlayerInfo.IsOffHandExpected(classJobId, classJobCategoryId, level, mainHandItemId, PlayerInfo.OffHandAllowedLookup(items));
+            var isLandOrHand = classJobs.GetRowOrDefault(classJobId)?.DohDolJobIndex >= 0;
+            return PlayerInfo.IsOffHandExpected(isLandOrHand, level, mainHandItemId, PlayerInfo.OffHandAllowedLookup(items), unlockLevels.For);
         }
 
         internal static int[] GetExpectedSlotIndices(bool offHandExpected)

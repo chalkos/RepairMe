@@ -4,49 +4,49 @@ namespace RepairMe.Tests;
 
 public class PlayerInfoTests
 {
-    private const uint Land = 32;
-    private const uint Hand = 33;
-    private const uint War = 30;
-    private const uint Magic = 31;
-    private const uint Carpenter = 8;
-    private const uint Miner = 16;
-    private const uint Fisher = 18;
-    private const uint Paladin = 19;
-    private const uint WhiteMage = 24;
-    private const uint Warrior = 21;
     private const uint SomeMainHand = 12345;
 
     private static Func<uint, bool> Allows(bool allowed) => _ => allowed;
 
-    [Theory]
-    [InlineData(Carpenter, Hand)]
-    [InlineData(Miner, Land)]
-    public void Land_and_hand_jobs_expect_an_off_hand_even_without_a_main_hand(uint job, uint category)
-        => Assert.True(PlayerInfo.IsOffHandExpected(job, category, 100, 0, Allows(false)));
+    private static Func<uint, int> UnlocksAt(int level) => _ => level;
 
     [Theory]
-    [InlineData(Paladin, War, true)]
-    [InlineData(WhiteMage, Magic, true)]
-    [InlineData(Warrior, War, false)]
-    public void Other_jobs_expect_an_off_hand_only_when_the_main_hand_allows_one(uint job, uint category, bool allowed)
-        => Assert.Equal(allowed, PlayerInfo.IsOffHandExpected(job, category, 100, SomeMainHand, Allows(allowed)));
-
-    [Fact]
-    public void Jobs_with_no_main_hand_expect_no_off_hand_unless_land_or_hand()
-        => Assert.False(PlayerInfo.IsOffHandExpected(WhiteMage, Magic, 100, 0, Allows(true)));
-
-    [Fact]
-    public void The_main_hand_is_looked_up_without_its_high_quality_offset()
-    {
-        uint looked = 0;
-        PlayerInfo.IsOffHandExpected(WhiteMage, Magic, 100, 1_000_777, id => { looked = id; return true; });
-
-        Assert.Equal(777u, looked);
-    }
+    [InlineData(4, false)]
+    [InlineData(5, true)]
+    [InlineData(100, true)]
+    public void Land_and_hand_jobs_expect_an_off_hand_from_the_level_it_unlocks_at(byte level, bool expected)
+        => Assert.Equal(expected, PlayerInfo.IsOffHandExpected(true, level, SomeMainHand, Allows(false), UnlocksAt(5)));
 
     [Theory]
     [InlineData(60, false)]
     [InlineData(61, true)]
-    public void Fisher_expects_an_off_hand_from_the_spearfishing_gig_level(byte level, bool expected)
-        => Assert.Equal(expected, PlayerInfo.IsOffHandExpected(Fisher, Land, level, SomeMainHand, Allows(true)));
+    public void A_late_unlocking_off_hand_is_expected_only_from_its_level(byte level, bool expected)
+        => Assert.Equal(expected, PlayerInfo.IsOffHandExpected(true, level, SomeMainHand, Allows(true), UnlocksAt(61)));
+
+    [Fact]
+    public void Land_and_hand_jobs_expect_no_off_hand_when_its_unlock_level_is_unknown()
+        => Assert.False(PlayerInfo.IsOffHandExpected(true, 100, SomeMainHand, Allows(true), UnlocksAt(int.MaxValue)));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Other_jobs_expect_an_off_hand_only_when_the_main_hand_allows_one(bool allowed)
+        => Assert.Equal(allowed, PlayerInfo.IsOffHandExpected(false, 100, SomeMainHand, Allows(allowed), UnlocksAt(1)));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void No_job_expects_an_off_hand_without_a_main_hand(bool isLandOrHand)
+        => Assert.False(PlayerInfo.IsOffHandExpected(isLandOrHand, 100, 0, Allows(true), UnlocksAt(1)));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_main_hand_is_looked_up_without_its_high_quality_offset(bool isLandOrHand)
+    {
+        var looked = new List<uint>();
+        PlayerInfo.IsOffHandExpected(isLandOrHand, 100, 1_000_777, id => { looked.Add(id); return true; }, id => { looked.Add(id); return 1; });
+
+        Assert.Equal([777u], looked);
+    }
 }

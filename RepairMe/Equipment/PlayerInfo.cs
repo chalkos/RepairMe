@@ -1,9 +1,37 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Dalamud.Plugin.Services;
 using Lumina.Excel;
 
 namespace RepairMe
 {
+    /// <summary>
+    /// The lowest level at which an off-hand tool unlocks for the job category of a main-hand tool, read from the Item sheet
+    /// once per category.
+    /// </summary>
+    internal sealed class OffHandUnlockLevels(ExcelSheet<Lumina.Excel.Sheets.Item> items)
+    {
+        private readonly Dictionary<uint, int> _byCategory = new();
+
+        /// <summary>The unlock level, or <see cref="int.MaxValue"/> when the item or its off-hand tools are unknown.</summary>
+        public int For(uint mainHandItemId)
+        {
+            if (items.GetRowOrDefault(mainHandItemId) is not { RowId: > 0 } mainHand || mainHand.ClassJobCategory.RowId == 0)
+                return int.MaxValue;
+
+            var category = mainHand.ClassJobCategory.RowId;
+            if (!_byCategory.TryGetValue(category, out var level))
+                _byCategory[category] = level = items
+                    .Where(item => item.ClassJobCategory.RowId == category && item.EquipSlotCategory.ValueNullable is { OffHand: 1 })
+                    .Select(item => (int)item.LevelEquip)
+                    .DefaultIfEmpty(int.MaxValue)
+                    .Min();
+
+            return level;
+        }
+    }
+
     /// <summary>
     /// Player state helpers used by equipment checks and debug display.
     /// </summary>
@@ -44,17 +72,16 @@ namespace RepairMe
         }
 
         /// <summary>
-        /// Land and hand jobs always carry an off-hand tool; every other job expects one when its main-hand item allows it.
+        /// Land and hand jobs expect an off-hand tool once their level reaches the lowest level that tool unlocks at;
+        /// every other job expects one when its main-hand item allows it. Neither expects one without a main-hand item.
         /// </summary>
-        internal static bool IsOffHandExpected(uint classJobId, uint classJobCategoryId, byte level, uint mainHandItemId, Func<uint, bool> allowsOffHand)
+        internal static bool IsOffHandExpected(bool isLandOrHand, byte level, uint mainHandItemId, Func<uint, bool> allowsOffHand, Func<uint, int> offHandUnlockLevelOf)
         {
-            if (classJobId == Jobs.FisherClassJobId)
-                return level >= Jobs.SpearfishingGigLevel;
+            if (mainHandItemId == 0)
+                return false;
 
-            if (classJobCategoryId is Jobs.ClassJobCategoryLand or Jobs.ClassJobCategoryHand)
-                return true;
-
-            return mainHandItemId != 0 && allowsOffHand(EquipmentAnalysis.NormalizeItemId(mainHandItemId));
+            var normalizedMainHand = EquipmentAnalysis.NormalizeItemId(mainHandItemId);
+            return isLandOrHand ? level >= offHandUnlockLevelOf(normalizedMainHand) : allowsOffHand(normalizedMainHand);
         }
 
         /// <summary>Whether an item's equip slot category permits an off-hand item (false when the item is unknown).</summary>

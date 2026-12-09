@@ -46,7 +46,7 @@ namespace RepairMe
             {
                 _missingGearKey = key;
                 var equipment = _tracker.GetLastEquipmentData();
-                var offHandExpected = EquipmentAnalysis.ResolveOffHandExpected(equipment, classJobId, level, Items, ClassJobs);
+                var offHandExpected = EquipmentAnalysis.ResolveOffHandExpected(equipment, classJobId, level, Items, ClassJobs, OffHandUnlocks);
                 _missingGearResult = EquipmentAnalysis.GetMissingGear(equipment, offHandExpected);
             }
 
