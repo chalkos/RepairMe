@@ -33,6 +33,7 @@ Plugin for XivLauncher/Dalamud that helps you notice when your gear needs to be 
 Run `make help` to list the targets. The common ones:
 
 - `make build` - build the plugin
+- `make build-plain` - build the plugin without the constants analyzer, as the plugin repository does
 - `make test` - run the unit tests
 - `make lint` - check code style and fail on compiler warnings
 - `make validate-workflows` - lint the GitHub Actions workflows with actionlint (uses a local `actionlint`, or podman/docker)

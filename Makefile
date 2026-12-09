@@ -3,6 +3,8 @@ CONFIGURATION ?= Release
 PLUGIN_PROJECT := RepairMe/RepairMe.csproj
 TEST_PROJECT := RepairMe.Tests/RepairMe.Tests.csproj
 ANALYZER_PROJECT := RepairMe.Analyzers/RepairMe.Analyzers.csproj
+# Plugin builds reference RepairMe.Analyzers only when this is set, so a build that restores only the plugin's own packages still works.
+ENFORCE := -p:EnforceConstants=true
 
 # Dalamud's dev hooks folder. Used by `make fetch-dalamud` and by the test project (see its csproj for defaults).
 DALAMUD_HOME ?=
@@ -12,22 +14,25 @@ ACTIONLINT_VERSION := 1.7.7
 ACTIONLINT_IMAGE := docker.io/rhysd/actionlint:$(ACTIONLINT_VERSION)
 
 .DEFAULT_GOAL := help
-.PHONY: help build test lint format validate-workflows fetch-dalamud ci clean
+.PHONY: help build build-plain test lint format validate-workflows fetch-dalamud ci clean
 
 help: ## List the available targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z_-]+:.*## / {printf "  %-20s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 build: ## Build the plugin
+	$(DOTNET) build $(PLUGIN_PROJECT) -c $(CONFIGURATION) --nologo $(ENFORCE)
+
+build-plain: ## Build the plugin without RepairMe.Analyzers, as the plugin repository does
 	$(DOTNET) build $(PLUGIN_PROJECT) -c $(CONFIGURATION) --nologo
 
 test: ## Run the unit tests
-	$(DOTNET) test $(TEST_PROJECT) --nologo
+	$(DOTNET) test $(TEST_PROJECT) --nologo $(ENFORCE)
 
 lint: ## Check code style and fail on compiler and RepairMe.Analyzers warnings
 	$(DOTNET) format style $(PLUGIN_PROJECT) --verify-no-changes --severity warn
 	$(DOTNET) format style $(TEST_PROJECT) --verify-no-changes --severity warn
 	$(DOTNET) format style $(ANALYZER_PROJECT) --verify-no-changes --severity warn
-	$(DOTNET) build $(PLUGIN_PROJECT) -c $(CONFIGURATION) --nologo -warnaserror
+	$(DOTNET) build $(PLUGIN_PROJECT) -c $(CONFIGURATION) --nologo -warnaserror $(ENFORCE)
 
 format: ## Apply code style fixes
 	$(DOTNET) format style $(PLUGIN_PROJECT) --severity warn
