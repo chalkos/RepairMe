@@ -8,7 +8,7 @@ internal static class TestEquipment
     /// <summary>Every slot filled with item 1 at full condition and no spiritbond.</summary>
     public static EquipmentData Full(Action<uint[], ushort[], ushort[]>? customize = null)
     {
-        var ids = new uint[RepairMeConstants.Equipment.ContainerSize];
+        var ids = new uint[Equipment.ContainerSize];
         var condition = new ushort[ids.Length];
         var spiritbond = new ushort[ids.Length];
         for (var i = 0; i < ids.Length; i++) { ids[i] = 1; condition[i] = 30000; }
@@ -19,7 +19,7 @@ internal static class TestEquipment
 
     public static T[] Pad<T>(T[] values)
     {
-        var padded = new T[RepairMeConstants.Equipment.ContainerSize];
+        var padded = new T[Equipment.ContainerSize];
         Array.Copy(values, padded, values.Length);
         return padded;
     }

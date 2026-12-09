@@ -5,10 +5,10 @@ using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace RepairMe
 {
-    public class EquipmentTracker : IDisposable
+    internal class EquipmentTracker : IDisposable
     {
-        private readonly Configuration _conf;
-        private readonly EquipmentScanner equipmentScanner;
+        private readonly Configuration _config;
+        private readonly EquipmentScanner _equipmentScanner;
         private EquipmentData? _lastEquipmentData;
         internal EquipmentData? GetLastEquipmentData() => _lastEquipmentData;
         internal int EquipmentVersion { get; private set; }
@@ -21,7 +21,7 @@ namespace RepairMe
                                 && !IsInPvPArea
                                 && !IsOccupied;
 
-        public bool IsOccupied => _conf.HideUiWhenOccupied && (
+        public bool IsOccupied => _config.HideUiWhenOccupied && (
             RepairMe.Conditions[ConditionFlag.Occupied]
             || RepairMe.Conditions[ConditionFlag.OccupiedInCutSceneEvent]
             || RepairMe.Conditions[ConditionFlag.OccupiedSummoningBell]
@@ -38,7 +38,7 @@ namespace RepairMe
             get
             {
                 var now = DateTime.UtcNow;
-                if (now - _lastPvPCheckTime > TimeSpan.FromMilliseconds(500))
+                if (now - _lastPvPCheckTime > TimeSpan.FromMilliseconds(Scanner.PvPCheckIntervalMs))
                 {
                     _lastPvPCheckValue = GameMain.IsInPvPArea();
                     _lastPvPCheckTime = now;
@@ -52,15 +52,15 @@ namespace RepairMe
 
         public EquipmentTracker(EquipmentScanner equipmentScanner)
         {
-            this.equipmentScanner = equipmentScanner;
-            _conf = Configuration.GetOrLoad();
+            _equipmentScanner = equipmentScanner;
+            _config = Configuration.GetOrLoad();
 
-            equipmentScanner.NotificationTarget += OnNotificationTarget;
+            _equipmentScanner.NotificationTarget += OnNotificationTarget;
         }
 
         public void Dispose()
         {
-            equipmentScanner.NotificationTarget -= OnNotificationTarget;
+            _equipmentScanner.NotificationTarget -= OnNotificationTarget;
             EquipmentChanged = null;
         }
 

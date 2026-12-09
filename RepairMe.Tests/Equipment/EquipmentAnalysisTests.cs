@@ -5,8 +5,8 @@ namespace RepairMe.Tests;
 
 public class EquipmentAnalysisTests
 {
-    private const int OffHand = RepairMeConstants.Equipment.SlotOffHand;
-    private const int Head = RepairMeConstants.Equipment.SlotHead;
+    private const int OffHand = Equipment.SlotOffHand;
+    private const int Head = Equipment.SlotHead;
 
     [Fact]
     public void Spiritbond_filter_returns_percent_extremes_and_fractional_points()
@@ -82,7 +82,7 @@ public class EquipmentAnalysisTests
         var data = Full((ids, _, _) =>
         {
             ids[Head] = 0;
-            ids[RepairMeConstants.Equipment.SlotRing2] = 0;
+            ids[Equipment.SlotRing2] = 0;
         });
 
         var result = EquipmentAnalysis.GetMissingGear(data, false);
@@ -131,7 +131,7 @@ public class EquipmentAnalysisTests
         {
             ids[OffHand] = 0;
             spiritbond[Head] = 10000;
-            spiritbond[RepairMeConstants.Equipment.SlotBody] = 10000;
+            spiritbond[Equipment.SlotBody] = 10000;
         });
 
         var summary = EquipmentAnalysis.GetEquipmentSummary(data, true, 40f);

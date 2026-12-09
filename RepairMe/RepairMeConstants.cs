@@ -1,19 +1,35 @@
-using System;
+using System.Numerics;
+using Dalamud.Bindings.ImGui;
 
 namespace RepairMe
 {
+    /// <summary>
+    /// Every constant in the plugin. A value lives here only when it cannot be computed from another one;
+    /// derived values are written as expressions of the values they come from. The project imports this class
+    /// with a global <c>using static</c>, so code refers to a constant as <c>Group.Name</c>. The RepairMe.Analyzers
+    /// project reports constants and numeric literals declared anywhere else.
+    /// </summary>
     internal static class RepairMeConstants
     {
-        internal static class Commands
+        internal static class Plugin
         {
-            internal const string PluginCommand = "/repairme";
+            internal const string Name = "RepairMe";
+            internal const string Command = "/repairme";
         }
 
         internal static class Equipment
         {
             internal const int ContainerSize = 13;
-            internal const float MaxConditionRawValue = 300f;
-            internal const float MaxSpiritbondRawValue = 10000f;
+
+            // Raw per-item values the game reports at 100%. Condition can exceed it; spiritbond is capped at it.
+            internal const float FullConditionRaw = 30000f;
+            internal const float FullSpiritbondRaw = 10000f;
+            internal const float FullPercent = 100f;
+            internal const float ConditionRawPerPercent = FullConditionRaw / FullPercent;
+            internal const float SpiritbondRawPerPercent = FullSpiritbondRaw / FullPercent;
+
+            // High-quality items report their base item id plus this offset.
+            internal const uint HighQualityItemIdOffset = 1_000_000u;
 
             // Slot indices match the FFXIV equipped-items container order.
             // Keep these aligned with SlotNames.
@@ -63,7 +79,7 @@ namespace RepairMe
             };
         }
 
-        internal static class GameData
+        internal static class Jobs
         {
             // ClassJobCategory RowIds for Disciples of the Land and Hand.
             internal const uint ClassJobCategoryLand = 32;
@@ -77,39 +93,79 @@ namespace RepairMe
         internal static class GeneralActions
         {
             // GeneralAction sheet RowIds. They are stable across patches, and the sheet has no non-localized key to look them up by.
-            // If the game ever changes them, UseAction fails and the error is logged by OpenRepairs/OpenMateriaExtraction.
+            // If the game ever changes them, UseAction fails and GameActions logs the error.
             internal const uint Repair = 6;
             internal const uint MateriaExtraction = 14;
-        }
-
-        internal static class Ui
-        {
-            internal const int AlertMessageMaximumLength = 200;
-            internal const int OverlayLabelMaximumLength = 100;
-            // How long a gap must persist before the missing-gear alert shows (covers job-change gear swaps).
-            internal const long MissingGearGraceMs = 2000;
-            internal const float BarPointSize = 1f;
-            internal const float DefaultConditionPercent = 100f;
-            internal const int ProgressLabelPadding = 5;
-            internal const int SpiritbondFullThreshold = 100;
-            internal const float MinOverlayScale = 0.1f;
-            internal const float MaxOverlayScale = 3.0f;
-            internal const uint DefaultAlertSfx = 39;
-            internal const string WindowSystemName = "RepairMe";
-            internal static readonly float[] EmptyPoints = Array.Empty<float>();
-            internal static readonly string[] OrientationLabels =
-            {
-                "Left to right",
-                "Right to left",
-                "Top to bottom",
-                "Bottom to top",
-            };
         }
 
         internal static class Scanner
         {
             // Minimum interval between equipment scans. 500ms balances responsiveness vs CPU usage.
             internal const int ThrottleIntervalMs = 500;
+            // How long a cached GameMain.IsInPvPArea() result is reused.
+            internal const int PvPCheckIntervalMs = 500;
+        }
+
+        internal static class Settings
+        {
+            internal const int Version = 2;
+            internal const uint DefaultAlertSfx = 39;
+            internal const int MinItemLevel = 1;
+            internal const int MaxItemLevel = 999;
+            internal const int AlertTextMaxLength = 200;
+            internal const int LabelTextMaxLength = 100;
+            internal const float MinOverlayScale = 0.1f;
+            internal const float MaxOverlayScale = 3.0f;
+            // Overlay scale drag step; alert fonts are cached per step.
+            internal const float OverlayScaleStep = 0.05f;
+            internal static readonly Vector4 DefaultBarBackground = new(0.29f, 0.29f, 0.29f, 0.54f);
+        }
+
+        internal static class Alerts
+        {
+            // How long a gap must persist before the missing-gear alert shows (covers job-change gear swaps).
+            internal const long MissingGearGraceMs = 2000;
+            internal const string SlotPlaceholder = "{slot}";
+            internal const string DefaultMissingGearText = "Equipment missing: " + SlotPlaceholder;
+        }
+
+        internal static class TestingMode
+        {
+            internal const float CycleSeconds = 15f;
+            internal const float HoldSeconds = 2f;
+            // Spiritbond runs this fraction ahead of the cycle so it starts above zero.
+            internal const float SpiritbondLead = 0.01f;
+            // The least spiritbonded item is shown at this fraction of the highest.
+            internal const float LeastSpiritbondRatio = 0.3f;
+            internal static readonly float[] SpiritbondPoints = [0f, 0.2f, 0.25f, 0.4f, 0.5f, 0f, 0.7f, 0.8f, 0.81f, 0.82f, 0.83f, 0.9f];
+        }
+
+        internal static class Overlay
+        {
+            internal const ImGuiWindowFlags WindowFlags = ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse |
+                                                          ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize |
+                                                          ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoDocking;
+            internal const float EditingBorderSize = 3f;
+            internal static readonly Vector4 EditingBorderColor = new(1f, 0f, 0f, 1f);
+            internal static readonly Vector4 EditingBackground = new(1f, 0f, 0f, 0.3f);
+            internal const float DragThresholdPixels = 5f;
+            internal const float BarPointSize = 1f;
+            internal const int LabelPadding = 5;
+            internal const float LabelRounding = 5f;
+            // Each scale builds its own font atlas, so the cache is capped (LRU).
+            internal const int MaxFontHandles = 12;
+        }
+
+        internal static class Layout
+        {
+            internal const float DragWidth = 80f;
+            internal const float IconColumnWidth = 30f;
+            internal const int DefaultTextInputLength = 1000;
+            internal static readonly Vector2 SettingsInitialSize = new(510, 525);
+            internal const float TextInputWidth = 180f;
+            internal const float ProfileComboWidth = 120f;
+            internal const float SfxInputWidth = 80f;
+            internal const float ItemLevelInputWidth = 60f;
         }
     }
 }

@@ -4,7 +4,6 @@ using Dalamud.Bindings.ImGui;
 using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
-using UiConstants = RepairMe.RepairMeConstants.Ui;
 
 namespace RepairMe
 {
@@ -23,7 +22,7 @@ namespace RepairMe
         bool IsDrawingFirstFrame { get; }
         PositionProfile Positions { get; }
         OverlayDragState Drag { get; }
-        AlertFontState Fonts { get; }
+        OverlayFonts Fonts { get; }
         void SaveConfiguration();
     }
 
@@ -41,13 +40,6 @@ namespace RepairMe
     /// </summary>
     internal abstract class OverlayItem : Window
     {
-        private const ImGuiWindowFlags BaseFlags = ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse |
-                                                   ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.AlwaysAutoResize |
-                                                   ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoDocking;
-
-        protected static readonly Vector4 EditingBorderColor = new(1f, 0f, 0f, 1f);
-        private static readonly Vector4 EditingBackground = new(1f, 0f, 0f, 0.3f);
-
         protected readonly IOverlayHost Host;
         private readonly Func<bool> _shouldRender;
         private readonly PositionSelector _position;
@@ -58,7 +50,7 @@ namespace RepairMe
 
         protected OverlayItem(IOverlayHost host, string windowName, Func<bool> shouldRender, PositionSelector position,
             bool useMinimumWindowSize)
-            : base(windowName, BaseFlags, forceMainWindow: true)
+            : base(windowName, Overlay.WindowFlags, forceMainWindow: true)
         {
             Host = host;
             _shouldRender = shouldRender;
@@ -87,14 +79,16 @@ namespace RepairMe
 
         public override void PreDraw()
         {
-            Flags = Host.UnlockedUiMode ? BaseFlags : BaseFlags | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoBackground;
+            Flags = Host.UnlockedUiMode
+                ? Overlay.WindowFlags
+                : Overlay.WindowFlags | ImGuiWindowFlags.NoInputs | ImGuiWindowFlags.NoBackground;
             Position = Host.Drag.IsDragging ? null : _position(Host.Positions);
             Size = ContentSize is { } size ? (size + ImGui.GetStyle().WindowPadding * 2) / ImGuiHelpers.GlobalScale : null;
 
             _style = ImRaii.PushStyle(ImGuiStyleVar.WindowMinSize, new Vector2(0, ImGui.GetFontSize()), _useMinimumWindowSize)
-                .Push(ImGuiStyleVar.WindowBorderSize, 3f);
-            _colors = ImRaii.PushColor(ImGuiCol.Border, EditingBorderColor)
-                .Push(ImGuiCol.WindowBg, EditingBackground);
+                .Push(ImGuiStyleVar.WindowBorderSize, Overlay.EditingBorderSize);
+            _colors = ImRaii.PushColor(ImGuiCol.Border, Overlay.EditingBorderColor)
+                .Push(ImGuiCol.WindowBg, Overlay.EditingBackground);
         }
 
         public override void PostDraw()
@@ -116,7 +110,7 @@ namespace RepairMe
             catch (Exception ex)
             {
                 if (!_failed)
-                    RepairMe.Log.Error(ex, $"[RepairMe] Failed to draw overlay {WindowName}");
+                    RepairMe.Log.Error(ex, $"Failed to draw overlay {WindowName}");
                 _failed = true;
             }
         }
@@ -130,7 +124,7 @@ namespace RepairMe
             var drag = Host.Drag;
             var dragging = !drag.IsDragging
                 ? ImGui.IsWindowFocused() && ImGui.IsWindowHovered() && !ImGui.IsMouseClicked(ImGuiMouseButton.Left) &&
-                  ImGui.IsMouseDragging(ImGuiMouseButton.Left, 5)
+                  ImGui.IsMouseDragging(ImGuiMouseButton.Left, Overlay.DragThresholdPixels)
                 : !ImGui.IsMouseReleased(ImGuiMouseButton.Left);
 
             if (dragging)
@@ -171,7 +165,7 @@ namespace RepairMe
 
             var style = _style();
             if (Host.UnlockedUiMode)
-                style = style with { BorderColor = EditingBorderColor };
+                style = style with { BorderColor = Overlay.EditingBorderColor };
 
             DrawBar(_state(), style);
         }
@@ -198,7 +192,7 @@ namespace RepairMe
             var (fillMin, fillMax) = BarGeometry.Fill(style.Orientation, topLeft, size, state.Progress);
             FillClipped(fillMin, fillMax, state.FgColor);
 
-            var thickness = UiConstants.BarPointSize * ImGuiHelpers.GlobalScale;
+            var thickness = Overlay.BarPointSize * ImGuiHelpers.GlobalScale;
             foreach (var point in state.Points)
             {
                 if (state.Progress < point || point < 0)
@@ -238,12 +232,12 @@ namespace RepairMe
 
             var scaledTextSize = ImGui.CalcTextSize(content.Text) * (content.Scale ?? 1.0f);
             var padding = Vector2.One * 2;
-            padding.X += UiConstants.ProgressLabelPadding * 2;
+            padding.X += Overlay.LabelPadding * 2;
             var childSize = scaledTextSize + padding;
 
             var childFlags = Host.UnlockedUiMode || content.Click != null ? ImGuiWindowFlags.None : ImGuiWindowFlags.NoInputs;
 
-            using var childStyle = ImRaii.PushStyle(ImGuiStyleVar.ChildRounding, 5f);
+            using var childStyle = ImRaii.PushStyle(ImGuiStyleVar.ChildRounding, Overlay.LabelRounding);
             using var childColor = ImRaii.PushColor(ImGuiCol.ChildBg, content.Background);
             using var child = ImRaii.Child("##child", childSize, false, childFlags);
             if (!child)

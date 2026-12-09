@@ -3,7 +3,7 @@ using System;
 namespace RepairMe
 {
     /// <summary>Where a condition percentage falls relative to the configured thresholds.</summary>
-    public enum ConditionBand
+    internal enum ConditionBand
     {
         Full,
         Worn,
@@ -14,7 +14,7 @@ namespace RepairMe
     /// <summary>Low and critical condition thresholds (0-100); Low is kept above Critical.</summary>
     internal readonly record struct ConditionThresholds(int Low, int Critical)
     {
-        internal const int Max = 100;
+        internal static int Max => (int)Equipment.FullPercent;
 
         internal static ConditionThresholds For(Configuration conf, bool isAlt)
             => isAlt

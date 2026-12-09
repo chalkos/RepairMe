@@ -49,6 +49,22 @@ namespace RepairMe
         public void Clear() => _system.RemoveAllWindows();
     }
 
+    /// <summary>Per-frame UI state that callers read without touching ImGui.</summary>
+    internal static class UiFrame
+    {
+        internal static (int Width, int Height) ViewportSize
+        {
+            get
+            {
+                // Casting to int truncates toward zero, same as floor+cast for positive values.
+                var size = ImGui.GetMainViewport().Size;
+                return ((int)size.X, (int)size.Y);
+            }
+        }
+
+        internal static int Number => ImGui.GetFrameCount();
+    }
+
     /// <summary>
     /// A window drawn from header items followed by tabs of collapsible sections.
     /// A single tab is drawn without a tab bar.

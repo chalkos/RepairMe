@@ -1,43 +1,48 @@
 using System;
 using Dalamud.Game.Gui.Dtr;
 using Dalamud.Game.Text.SeStringHandling;
-using EquipmentConstants = RepairMe.RepairMeConstants.Equipment;
 
 namespace RepairMe
 {
-    /// <summary>
-    /// Holds DTR bar entry state for the plugin UI. Encapsulates entry references,
-    /// last-known text/slot caches, and a <see cref="HasEntries"/> helper.
-    /// </summary>
-    internal sealed class DtrState
-    {
-        public IDtrBarEntry? ConditionEntry { get; set; }
-        public IDtrBarEntry? SpiritbondEntry { get; set; }
-        public string? LastConditionText { get; set; }
-        public int LastConditionSlot { get; set; } = -1;
-        public string? LastSpiritbondText { get; set; }
-        public int LastSpiritbondSlot { get; set; } = -1;
-
-        public (int Pct, int Slot, bool Label) ConditionKey { get; set; }
-        public (int Pct, int Slot, bool Label) SpiritbondKey { get; set; }
-
-        public bool HasEntries => ConditionEntry != null && SpiritbondEntry != null;
-
-        public void RemoveEntries()
-        {
-            ConditionEntry?.Remove();
-            ConditionEntry = null;
-            SpiritbondEntry?.Remove();
-            SpiritbondEntry = null;
-            LastConditionText = null;
-            LastConditionSlot = -1;
-            LastSpiritbondText = null;
-            LastSpiritbondSlot = -1;
-        }
-    }
-
     internal partial class PluginUi
     {
+        /// <summary>
+        /// Holds DTR bar entry state for the plugin UI. Encapsulates entry references,
+        /// last-known text/slot caches, and a <see cref="HasEntries"/> helper.
+        /// </summary>
+        private sealed class DtrState
+        {
+            public IDtrBarEntry? ConditionEntry { get; set; }
+            public IDtrBarEntry? SpiritbondEntry { get; set; }
+            public string? LastConditionText { get; set; }
+            public int LastConditionSlot { get; set; } = -1;
+            public string? LastSpiritbondText { get; set; }
+            public int LastSpiritbondSlot { get; set; } = -1;
+
+            public (int Pct, int Slot, bool Label) ConditionKey { get; set; }
+            public (int Pct, int Slot, bool Label) SpiritbondKey { get; set; }
+
+            public bool HasEntries => ConditionEntry != null && SpiritbondEntry != null;
+
+            public void RemoveEntries()
+            {
+                ConditionEntry?.Remove();
+                ConditionEntry = null;
+                SpiritbondEntry?.Remove();
+                SpiritbondEntry = null;
+                LastConditionText = null;
+                LastConditionSlot = -1;
+                LastSpiritbondText = null;
+                LastSpiritbondSlot = -1;
+            }
+        }
+
+        private readonly DtrState _dtr = new();
+
+        private void UpdateLiveDtr()
+            => UpdateDtrBar(_viewCondition, _viewConditionSlot, _spiritbondView.Highest ?? 0f, _spiritbondView.HighestSlot,
+                _config.ShowDtrConditionLabel, _config.ShowDtrSpiritbondLabel);
+
         private void UpdateDtrBar(float lowestConditionPct, int conditionSlot, float highestSpiritbondPct, int spiritbondSlot, bool showConditionLabel, bool showSpiritbondLabel)
         {
             EnsureDtrEntries();
@@ -45,7 +50,7 @@ namespace RepairMe
 
             var dtr = _dtr;
             var condPct = FloorPercent(lowestConditionPct, float.MaxValue);
-            var sbPct = FloorPercent(highestSpiritbondPct, 100f);
+            var sbPct = FloorPercent(highestSpiritbondPct, Equipment.FullPercent);
 
             // Cheap early-out so this can be called every frame without formatting strings.
             if (dtr.LastConditionText != null && dtr.LastSpiritbondText != null
@@ -87,21 +92,21 @@ namespace RepairMe
             => (int)MathF.Floor(Math.Clamp(value, 0f, max));
 
         private static string GetEquipmentSlotName(int slot)
-            => slot >= 0 && slot < EquipmentConstants.SlotNames.Length
-                ? EquipmentConstants.SlotNames[slot]
+            => slot >= 0 && slot < Equipment.SlotNames.Length
+                ? Equipment.SlotNames[slot]
                 : $"slot{slot}";
 
         private void EnsureDtrEntries()
         {
             if (_dtr.HasEntries) return;
-            _dtr.ConditionEntry = RepairMe.DtrBar.Get("RepairMe Condition");
+            _dtr.ConditionEntry = RepairMe.DtrBar.Get($"{Plugin.Name} Condition");
             _dtr.ConditionEntry.Text = "Condition: --%";
             _dtr.ConditionEntry.Tooltip = new SeStringBuilder()
                 .AddText("Lowest equipped gear condition: --%")
                 .Build();
             _dtr.ConditionEntry.Shown = true;
 
-            _dtr.SpiritbondEntry = RepairMe.DtrBar.Get("RepairMe Spiritbond");
+            _dtr.SpiritbondEntry = RepairMe.DtrBar.Get($"{Plugin.Name} Spiritbond");
             _dtr.SpiritbondEntry.Text = "Spiritbond: --%";
             _dtr.SpiritbondEntry.Tooltip = new SeStringBuilder()
                 .AddText("Highest equipped gear spiritbond: --%")

@@ -158,7 +158,7 @@ namespace RepairMe
 
         protected override bool DrawWidget(ref float value)
         {
-            using var width = ImRaii.ItemWidth(DragRange.Width * ImGuiHelpers.GlobalScale);
+            using var width = ImRaii.ItemWidth(Layout.DragWidth * ImGuiHelpers.GlobalScale);
             return ImGui.DragFloat(Label, ref value, _range.Speed, _range.Min, _range.Max, _range.Format, _range.Flags);
         }
     }
@@ -175,15 +175,13 @@ namespace RepairMe
 
         protected override bool DrawWidget(ref Vector2 value)
         {
-            using var width = ImRaii.ItemWidth(DragRange.Width * ImGuiHelpers.GlobalScale);
+            using var width = ImRaii.ItemWidth(Layout.DragWidth * ImGuiHelpers.GlobalScale);
             return ImGui.DragFloat2(Label, ref value, _range.Speed, _range.Min, _range.Max, _range.Format, _range.Flags);
         }
     }
 
     internal readonly record struct DragRange(float Speed = 1f, float Min = 0f, float Max = 0f, int Decimals = 0)
     {
-        internal const float Width = 80f;
-
         public ImGuiSliderFlags Flags => Min < Max ? ImGuiSliderFlags.AlwaysClamp : ImGuiSliderFlags.None;
 
         public string Format => $"%.{Decimals}f";
@@ -256,13 +254,15 @@ namespace RepairMe
 
     internal sealed class IconButtonItem : WindowItem
     {
+        private readonly string _id;
         private readonly UiIcon _icon;
         private readonly string _tooltip;
         private readonly Action _onClick;
         private readonly bool _persist;
 
-        public IconButtonItem(UiIcon icon, string tooltip, Action onClick, bool persist)
+        public IconButtonItem(string id, UiIcon icon, string tooltip, Action onClick, bool persist)
         {
+            _id = id;
             _icon = icon;
             _tooltip = tooltip;
             _onClick = onClick;
@@ -271,7 +271,7 @@ namespace RepairMe
 
         public override void Draw(ItemContext context)
         {
-            if (!DrawIconButton($"{_icon}-{_tooltip}", _icon, _tooltip))
+            if (!DrawIconButton(_id, _icon, _tooltip))
                 return;
 
             _onClick();
@@ -438,7 +438,8 @@ namespace RepairMe
             if (!table)
                 return;
 
-            ImGui.TableSetupColumn(_key + "-icon", ImGuiTableColumnFlags.WidthFixed, 30 * ImGuiHelpers.GlobalScale);
+            ImGui.TableSetupColumn(_key + "-icon", ImGuiTableColumnFlags.WidthFixed,
+                Layout.IconColumnWidth * ImGuiHelpers.GlobalScale);
             ImGui.TableSetupColumn("Label##" + _key + "-label");
 
             foreach (var row in rows)

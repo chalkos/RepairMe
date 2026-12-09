@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Lumina.Excel;
-using EquipmentConstants = RepairMe.RepairMeConstants.Equipment;
 
 namespace RepairMe
 {
@@ -23,7 +22,7 @@ namespace RepairMe
 
     internal static class EquipmentAnalysis
     {
-        internal static uint NormalizeItemId(uint itemId) => itemId % 1_000_000u;
+        internal static uint NormalizeItemId(uint itemId) => itemId % Equipment.HighQualityItemIdOffset;
 
         internal static int GetItemLevel(uint itemId, ExcelSheet<Lumina.Excel.Sheets.Item> items)
         {
@@ -63,7 +62,7 @@ namespace RepairMe
 
                 float pct = data.SpiritbondPercents[i];
                 if (pct < 0f) continue;
-                points.Add(pct / 100f);
+                points.Add(pct / Equipment.FullPercent);
                 if (pct > highest) { highest = pct; highestSlot = i; }
                 if (pct < lowest) lowest = pct;
             }
@@ -85,19 +84,19 @@ namespace RepairMe
                 return false;
 
             var ids = equipment.Value.Id;
-            uint mainHandItemId = ids.Length > EquipmentConstants.SlotMainHand ? ids[EquipmentConstants.SlotMainHand] : 0;
+            uint mainHandItemId = ids.Length > Equipment.SlotMainHand ? ids[Equipment.SlotMainHand] : 0;
             var classJobCategoryId = classJobs.GetRowOrDefault(classJobId)?.ClassJobCategory.RowId ?? 0;
             return PlayerInfo.IsOffHandExpected(classJobId, classJobCategoryId, level, mainHandItemId, PlayerInfo.OffHandAllowedLookup(items));
         }
 
         internal static int[] GetExpectedSlotIndices(bool offHandExpected)
         {
-            var coreExpectedSlots = EquipmentConstants.CoreExpectedSlots;
+            var coreExpectedSlots = Equipment.CoreExpectedSlots;
             var expectedSlots = new int[offHandExpected ? coreExpectedSlots.Length + 1 : coreExpectedSlots.Length];
 
             Array.Copy(coreExpectedSlots, expectedSlots, coreExpectedSlots.Length);
             if (offHandExpected)
-                expectedSlots[^1] = EquipmentConstants.SlotOffHand;
+                expectedSlots[^1] = Equipment.SlotOffHand;
 
             return expectedSlots;
         }
@@ -117,8 +116,8 @@ namespace RepairMe
                 if (slotIdx >= data.Id.Length || data.Id[slotIdx] != 0)
                     continue;
 
-                string slotName = slotIdx < EquipmentConstants.SlotNames.Length
-                    ? EquipmentConstants.SlotNames[slotIdx]
+                string slotName = slotIdx < Equipment.SlotNames.Length
+                    ? Equipment.SlotNames[slotIdx]
                     : $"slot{slotIdx}";
                 emptySlots.Add(slotName);
             }
@@ -165,9 +164,9 @@ namespace RepairMe
                     continue;
 
                 equipped++;
-                if (data.Condition[slotIdx] / EquipmentConstants.MaxConditionRawValue < lowThresholdPercent)
+                if (data.Condition[slotIdx] / Equipment.ConditionRawPerPercent < lowThresholdPercent)
                     needingRepair++;
-                if (data.Spiritbond[slotIdx] >= EquipmentConstants.MaxSpiritbondRawValue)
+                if (data.Spiritbond[slotIdx] >= Equipment.FullSpiritbondRaw)
                     readyForExtraction++;
             }
 

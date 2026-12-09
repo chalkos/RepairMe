@@ -2,21 +2,22 @@ using Xunit;
 
 namespace RepairMe.Tests;
 
+// ConditionBand is internal, so theory data passes it as int.
 public class ConditionThresholdsTests
 {
     private static readonly ConditionThresholds Defaults = new(Low: 50, Critical: 30);
 
     [Theory]
-    [InlineData(0f, ConditionBand.Critical)]
-    [InlineData(30f, ConditionBand.Critical)]
-    [InlineData(30.5f, ConditionBand.Low)]
-    [InlineData(50f, ConditionBand.Low)]
-    [InlineData(51f, ConditionBand.Worn)]
-    [InlineData(99.9f, ConditionBand.Worn)]
-    [InlineData(100f, ConditionBand.Full)]
-    [InlineData(150f, ConditionBand.Full)]
-    public void Condition_falls_into_the_band_its_thresholds_define(float condition, ConditionBand expected)
-        => Assert.Equal(expected, Defaults.Classify(condition));
+    [InlineData(0f, (int)ConditionBand.Critical)]
+    [InlineData(30f, (int)ConditionBand.Critical)]
+    [InlineData(30.5f, (int)ConditionBand.Low)]
+    [InlineData(50f, (int)ConditionBand.Low)]
+    [InlineData(51f, (int)ConditionBand.Worn)]
+    [InlineData(99.9f, (int)ConditionBand.Worn)]
+    [InlineData(100f, (int)ConditionBand.Full)]
+    [InlineData(150f, (int)ConditionBand.Full)]
+    public void Condition_falls_into_the_band_its_thresholds_define(float condition, int expected)
+        => Assert.Equal((ConditionBand)expected, Defaults.Classify(condition));
 
     [Theory]
     [InlineData(70, 70)]

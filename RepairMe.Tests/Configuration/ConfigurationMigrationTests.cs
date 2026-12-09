@@ -17,7 +17,7 @@ public class ConfigurationMigrationTests
     {
         var conf = new Configuration();
 
-        Assert.Equal(Configuration.CurrentVersion, conf.Version);
+        Assert.Equal(Settings.Version, conf.Version);
         Assert.False(conf.Migrate());
     }
 
@@ -29,7 +29,7 @@ public class ConfigurationMigrationTests
 
         Assert.True(conf.Migrate());
 
-        Assert.Equal(Configuration.CurrentVersion, conf.Version);
+        Assert.Equal(Settings.Version, conf.Version);
         Assert.Equal(new Vector2(111, 222), conf.PositionProfiles["1920x1080"].AlertCondition);
         Assert.Null(conf.PositionProfiles["1920x1080"].AlertLowCondition);
     }
@@ -42,7 +42,7 @@ public class ConfigurationMigrationTests
 
         Assert.True(conf.Migrate());
 
-        Assert.Equal(Configuration.CurrentVersion, conf.Version);
+        Assert.Equal(Settings.Version, conf.Version);
         Assert.Equal(new Vector2(111, 222), conf.PositionProfiles["1920x1080"].AlertCondition);
     }
 

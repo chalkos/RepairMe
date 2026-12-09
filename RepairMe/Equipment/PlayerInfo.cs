@@ -1,7 +1,6 @@
 using System;
 using Dalamud.Plugin.Services;
 using Lumina.Excel;
-using GameDataConstants = RepairMe.RepairMeConstants.GameData;
 
 namespace RepairMe
 {
@@ -49,10 +48,10 @@ namespace RepairMe
         /// </summary>
         internal static bool IsOffHandExpected(uint classJobId, uint classJobCategoryId, byte level, uint mainHandItemId, Func<uint, bool> allowsOffHand)
         {
-            if (classJobId == GameDataConstants.FisherClassJobId)
-                return level >= GameDataConstants.SpearfishingGigLevel;
+            if (classJobId == Jobs.FisherClassJobId)
+                return level >= Jobs.SpearfishingGigLevel;
 
-            if (classJobCategoryId is GameDataConstants.ClassJobCategoryLand or GameDataConstants.ClassJobCategoryHand)
+            if (classJobCategoryId is Jobs.ClassJobCategoryLand or Jobs.ClassJobCategoryHand)
                 return true;
 
             return mainHandItemId != 0 && allowsOffHand(EquipmentAnalysis.NormalizeItemId(mainHandItemId));

@@ -41,7 +41,7 @@ public class GameDataTests(GameDataFixture fixture) : IClassFixture<GameDataFixt
     private static readonly uint[] LandJobs = [16, 17, 18];
     private static readonly uint[] HandJobs = [8, 9, 10, 11, 12, 13, 14, 15];
 
-    private static IEnumerable<ClassJob> Jobs(GameData data, Language language)
+    private static IEnumerable<ClassJob> JobRows(GameData data, Language language)
         => data.GetExcelSheet<ClassJob>(language)!.Where(job => job.RowId is >= FirstJob and <= LastJob);
 
     [GameDataFact]
@@ -58,8 +58,8 @@ public class GameDataTests(GameDataFixture fixture) : IClassFixture<GameDataFixt
     [GameDataFact]
     public void Abbreviations_are_localized_so_they_cannot_be_used_as_lookup_keys()
     {
-        var english = Jobs(fixture.Get(Language.English), Language.English).ToDictionary(j => j.RowId, j => j.Abbreviation.ExtractText());
-        var german = Jobs(fixture.Get(Language.German), Language.German).ToDictionary(j => j.RowId, j => j.Abbreviation.ExtractText());
+        var english = JobRows(fixture.Get(Language.English), Language.English).ToDictionary(j => j.RowId, j => j.Abbreviation.ExtractText());
+        var german = JobRows(fixture.Get(Language.German), Language.German).ToDictionary(j => j.RowId, j => j.Abbreviation.ExtractText());
 
         Assert.Contains(english, pair => german[pair.Key] != pair.Value);
     }
@@ -67,25 +67,25 @@ public class GameDataTests(GameDataFixture fixture) : IClassFixture<GameDataFixt
     [GameDataFact]
     public void Class_job_categories_are_identical_in_every_language()
     {
-        var english = Jobs(fixture.Get(Language.English), Language.English).ToDictionary(j => j.RowId, j => j.ClassJobCategory.RowId);
+        var english = JobRows(fixture.Get(Language.English), Language.English).ToDictionary(j => j.RowId, j => j.ClassJobCategory.RowId);
 
         foreach (var language in GameDataFixture.Languages)
-            foreach (var job in Jobs(fixture.Get(language), language))
+            foreach (var job in JobRows(fixture.Get(language), language))
                 Assert.Equal(english[job.RowId], job.ClassJobCategory.RowId);
     }
 
     [GameDataFact]
     public void Land_and_hand_category_ids_cover_exactly_the_gathering_and_crafting_jobs()
     {
-        var jobs = Jobs(fixture.Get(Language.English), Language.English).ToList();
+        var jobs = JobRows(fixture.Get(Language.English), Language.English).ToList();
 
-        Assert.Equal(LandJobs, jobs.Where(j => j.ClassJobCategory.RowId == RepairMeConstants.GameData.ClassJobCategoryLand).Select(j => j.RowId));
-        Assert.Equal(HandJobs, jobs.Where(j => j.ClassJobCategory.RowId == RepairMeConstants.GameData.ClassJobCategoryHand).Select(j => j.RowId));
+        Assert.Equal(LandJobs, jobs.Where(j => j.ClassJobCategory.RowId == Jobs.ClassJobCategoryLand).Select(j => j.RowId));
+        Assert.Equal(HandJobs, jobs.Where(j => j.ClassJobCategory.RowId == Jobs.ClassJobCategoryHand).Select(j => j.RowId));
     }
 
     [GameDataFact]
     public void Fisher_is_the_class_job_the_spearfishing_rule_targets()
-        => Assert.Equal("Fisher", fixture.Get(Language.English).GetExcelSheet<ClassJob>(Language.English)!.GetRow(RepairMeConstants.GameData.FisherClassJobId).NameEnglish.ExtractText());
+        => Assert.Equal("Fisher", fixture.Get(Language.English).GetExcelSheet<ClassJob>(Language.English)!.GetRow(Jobs.FisherClassJobId).NameEnglish.ExtractText());
 
     [GameDataFact]
     public void Off_hand_is_allowed_exactly_for_shield_caster_and_tool_main_hands()

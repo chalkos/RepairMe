@@ -4,8 +4,8 @@ using System.Numerics;
 namespace RepairMe
 {
     /// <summary>
-    /// Factory for declarative window items. Value items and buttons are persisted unless <c>persist</c> is false:
-    /// their edits are committed by the owning window once no item is active.
+    /// Factory for the <see cref="WindowItem"/>s a <see cref="DeclarativeWindow"/> draws. Value items and buttons are
+    /// persisted unless <c>persist</c> is false: their edits are committed by the owning window once no item is active.
     /// </summary>
     internal static class UiItem
     {
@@ -31,7 +31,7 @@ namespace RepairMe
             => new(label, get, set, persist);
 
         public static TextInputItem TextInput(string label, Func<string> get, Action<string> set,
-            int maxLength = 1000, TextInputKind kind = TextInputKind.Text)
+            int maxLength = Layout.DefaultTextInputLength, TextInputKind kind = TextInputKind.Text)
             => new(label, get, set, maxLength, kind);
 
         public static ComboItem Combo(string label, Func<int> get, string[] items, Action<int> set, bool persist = true)
@@ -55,8 +55,8 @@ namespace RepairMe
         public static ButtonItem Button(string label, Action onClick, bool persist = true)
             => new(label, onClick, persist);
 
-        public static IconButtonItem IconButton(UiIcon icon, string tooltip, Action onClick, bool persist = true)
-            => new(icon, tooltip, onClick, persist);
+        public static IconButtonItem IconButton(string id, UiIcon icon, string tooltip, Action onClick, bool persist = true)
+            => new(id, icon, tooltip, onClick, persist);
 
         public static WidthItem Width(float width, WindowItem child)
             => new(width, child);

@@ -1,4 +1,7 @@
+using System;
+using System.Linq;
 using System.Numerics;
+using System.Text;
 
 namespace RepairMe
 {
@@ -9,6 +12,21 @@ namespace RepairMe
         RightToLeft = 1,
         TopToBottom = 2,
         BottomToTop = 3,
+    }
+
+    internal static class BarOrientations
+    {
+        /// <summary>Display names, indexed by <see cref="BarOrientation"/> value: "LeftToRight" reads "Left to right".</summary>
+        internal static string[] Labels { get; } = Enum.GetValues<BarOrientation>().Select(Label).ToArray();
+
+        private static string Label(BarOrientation orientation)
+        {
+            var name = orientation.ToString();
+            var label = new StringBuilder(name[..1]);
+            foreach (var c in name[1..])
+                label.Append(char.IsUpper(c) ? " " + char.ToLowerInvariant(c) : c);
+            return label.ToString();
+        }
     }
 
     internal static class BarGeometry

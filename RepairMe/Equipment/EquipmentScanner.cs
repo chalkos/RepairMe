@@ -2,32 +2,30 @@
 using System.Diagnostics;
 using Dalamud.Plugin.Services;
 using FFXIVClientStructs.FFXIV.Client.Game;
-using EquipmentConstants = RepairMe.RepairMeConstants.Equipment;
-using ScannerConstants = RepairMe.RepairMeConstants.Scanner;
 
 namespace RepairMe
 {
-    public unsafe class EquipmentScanner : IDisposable
+    internal unsafe class EquipmentScanner : IDisposable
     {
         internal Action<EquipmentData>? NotificationTarget { get; set; }
 
-        private readonly ushort[] conditionValues;
-        private readonly ushort[] spiritbondValues;
-        private readonly uint[] idValues;
+        private readonly ushort[] _conditionValues;
+        private readonly ushort[] _spiritbondValues;
+        private readonly uint[] _idValues;
 
         private readonly Stopwatch _scanTimer;
         private long _lastScanElapsedMs;
         private bool _isScanning;
 
-        public EquipmentData BuildEquipmentData => new(idValues, conditionValues, spiritbondValues);
+        public EquipmentData BuildEquipmentData => new(_idValues, _conditionValues, _spiritbondValues);
 
         public EquipmentScanner()
         {
             _scanTimer = Stopwatch.StartNew();
             _lastScanElapsedMs = 0;
-            conditionValues = new ushort[EquipmentConstants.ContainerSize];
-            spiritbondValues = new ushort[EquipmentConstants.ContainerSize];
-            idValues = new uint[EquipmentConstants.ContainerSize];
+            _conditionValues = new ushort[Equipment.ContainerSize];
+            _spiritbondValues = new ushort[Equipment.ContainerSize];
+            _idValues = new uint[Equipment.ContainerSize];
 
             // ClientState lifecycle subscriptions are owned by the constructor/Dispose,
             // while Framework.Update scan subscriptions are owned by Enable/DisableScanning.
@@ -79,7 +77,7 @@ namespace RepairMe
         private void GetConditionInfo(IFramework framework)
         {
             var elapsedMs = _scanTimer.ElapsedMilliseconds;
-            if (elapsedMs - _lastScanElapsedMs < ScannerConstants.ThrottleIntervalMs) return;
+            if (elapsedMs - _lastScanElapsedMs < Scanner.ThrottleIntervalMs) return;
             _lastScanElapsedMs = elapsedMs;
 
             // Re-fetch equipmentInventoryItem pointer each scan to avoid stale pointer issues
@@ -91,12 +89,12 @@ namespace RepairMe
             if (inventoryItem == null) return;
 
             var isUpdate = false;
-            for (var i = 0; i < EquipmentConstants.ContainerSize; i++, inventoryItem++)
+            for (var i = 0; i < Equipment.ContainerSize; i++, inventoryItem++)
             {
                 // Null check on pointer before accessing members
                 if (inventoryItem == null) continue;
                 
-                isUpdate |= ApplySlot(idValues, conditionValues, spiritbondValues, i,
+                isUpdate |= ApplySlot(_idValues, _conditionValues, _spiritbondValues, i,
                     inventoryItem->ItemId, inventoryItem->Condition, inventoryItem->SpiritbondOrCollectability);
             }
 
@@ -108,7 +106,7 @@ namespace RepairMe
         internal static bool ApplySlot(uint[] ids, ushort[] conditions, ushort[] spiritbonds, int slot,
             uint itemId, ushort condition, uint rawSpiritbond)
         {
-            var spiritbond = (ushort)Math.Min(rawSpiritbond, EquipmentConstants.MaxSpiritbondRawValue);
+            var spiritbond = (ushort)Math.Min(rawSpiritbond, Equipment.FullSpiritbondRaw);
 
             // Slot emptied: clear cached values so lowest-condition recalculates
             if (ids[slot] != 0 && itemId == 0)

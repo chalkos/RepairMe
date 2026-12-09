@@ -1,12 +1,12 @@
-using EquipmentConstants = RepairMe.RepairMeConstants.Equipment;
-
 namespace RepairMe
 {
-    public struct EquipmentData
+    /// <summary>One scan of the equipped items: raw per-slot values plus their 0-100 percentage extremes.</summary>
+    internal readonly struct EquipmentData
     {
         public readonly uint[] Id;
         public readonly ushort[] Condition;
         public readonly ushort[] Spiritbond;
+        /// <summary>0-100 per slot; -1 for an empty slot.</summary>
         public readonly float[] SpiritbondPercents;
         public readonly float LowestConditionPercent;
         public readonly int LowestConditionSlot;
@@ -22,11 +22,11 @@ namespace RepairMe
             Id = (uint[])idValues.Clone();
             Condition = (ushort[])conditionValues.Clone();
             Spiritbond = (ushort[])spiritbondValues.Clone();
-            SpiritbondPercents = new float[EquipmentConstants.ContainerSize];
+            SpiritbondPercents = new float[Equipment.ContainerSize];
 
             float lowestCondition = ushort.MaxValue;
             float highestCondition = 0f;
-            float lowestSpiritbond = EquipmentConstants.MaxSpiritbondRawValue;
+            float lowestSpiritbond = Equipment.FullSpiritbondRaw;
             float highestSpiritbond = 0f;
             var lowestSlot = 0;
             var highestConditionSlot = 0;
@@ -34,12 +34,8 @@ namespace RepairMe
             var highestSbSlot = 0;
             bool hasItems = false;
 
-            for (var i = 0; i < EquipmentConstants.ContainerSize; i++)
+            for (var i = 0; i < Equipment.ContainerSize; i++)
             {
-                Id[i] = idValues[i];
-                Condition[i] = conditionValues[i];
-                Spiritbond[i] = spiritbondValues[i];
-
                 if (Id[i] == 0)
                 {
                     SpiritbondPercents[i] = -1;
@@ -47,7 +43,7 @@ namespace RepairMe
                 }
 
                 hasItems = true;
-                SpiritbondPercents[i] = spiritbondValues[i] / 100f; // 0-100 percentage (standardized scale for all percent fields)
+                SpiritbondPercents[i] = spiritbondValues[i] / Equipment.SpiritbondRawPerPercent;
 
                 if (lowestCondition > Condition[i]) { lowestCondition = Condition[i]; lowestSlot = i; }
                 if (highestCondition < Condition[i]) { highestCondition = Condition[i]; highestConditionSlot = i; }
@@ -55,13 +51,13 @@ namespace RepairMe
                 if (lowestSpiritbond > spiritbondValues[i]) { lowestSpiritbond = spiritbondValues[i]; lowestSbSlot = i; }
             }
 
-            LowestConditionPercent = hasItems ? lowestCondition / EquipmentConstants.MaxConditionRawValue : 100f; // 0-100 percentage (condition max is MaxConditionRawValue)
+            LowestConditionPercent = hasItems ? lowestCondition / Equipment.ConditionRawPerPercent : Equipment.FullPercent;
             LowestConditionSlot = hasItems ? lowestSlot : 0;
-            HighestConditionPercent = hasItems ? highestCondition / EquipmentConstants.MaxConditionRawValue : 100f; // 0-100 percentage (condition max is MaxConditionRawValue)
+            HighestConditionPercent = hasItems ? highestCondition / Equipment.ConditionRawPerPercent : Equipment.FullPercent;
             HighestConditionSlot = hasItems ? highestConditionSlot : 0;
-            HighestSpiritbondPercent = hasItems ? highestSpiritbond / 100f : 0f; // 0-100 percentage (standardized scale)
+            HighestSpiritbondPercent = hasItems ? highestSpiritbond / Equipment.SpiritbondRawPerPercent : 0f;
             HighestSpiritbondSlot = hasItems ? highestSbSlot : 0;
-            LowestSpiritbondPercent = hasItems ? lowestSpiritbond / 100f : 100f; // 0-100 percentage (standardized scale)
+            LowestSpiritbondPercent = hasItems ? lowestSpiritbond / Equipment.SpiritbondRawPerPercent : Equipment.FullPercent;
             LowestSpiritbondSlot = hasItems ? lowestSbSlot : 0;
         }
     }

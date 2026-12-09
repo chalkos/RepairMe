@@ -7,5 +7,10 @@
     </PropertyGroup>
     <ItemGroup>
         <InternalsVisibleTo Include="RepairMe.Tests" />
+        <Using Include="RepairMe.RepairMeConstants" Static="true" />
+    </ItemGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\RepairMe.Analyzers\RepairMe.Analyzers.csproj"
+                          OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
     </ItemGroup>
 </Project>

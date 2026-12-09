@@ -1,114 +1,64 @@
 using System;
-using System.Numerics;
-using UiConstants = RepairMe.RepairMeConstants.Ui;
 
 namespace RepairMe
 {
     internal partial class PluginUi
     {
-        private readonly record struct ConditionAlertState(
-            bool IsActive,
-            string Text,
-            Vector4 Color,
-            Vector4 Background,
-            Action? ClickAction)
-        {
-            public static ConditionAlertState Inactive => new(false, string.Empty, Vector4.Zero, Vector4.Zero, null);
-        }
+        private readonly AlertEvaluator _alertEvaluator = new();
+        private AlertState _conditionAlert = AlertState.Inactive();
+        private AlertState _missingGearAlert = AlertState.Inactive();
+        private AlertState _spiritbondAlert = AlertState.Inactive();
 
-        private bool IsAlt()
-        {
-            return Conf.AltCharacters.ContainsKey(PlayerState.ContentId);
-        }
+        private (int Version, ushort Job, byte Level) _missingGearKey = (-1, 0, 0);
+        private MissingGearResult _missingGearResult = new(false, string.Empty);
+
+        private bool IsAlt() => _config.AltCharacters.ContainsKey(PlayerState.ContentId);
 
         private bool AnyConditionAlertEnabled()
-            => Conf.AlertConditionLowEnabled || Conf.AlertConditionCriticalEnabled || Conf.AlertConditionRepairableEnabled;
+            => _config.AlertConditionLowEnabled || _config.AlertConditionCriticalEnabled || _config.AlertConditionRepairableEnabled;
 
-        private ConditionAlertState ComputeConditionAlertState()
+        /// <summary>Evaluates every alert for this frame and plays each alert's sound as it becomes active.</summary>
+        private void UpdateAlerts()
         {
-            var alert = _alertStateEvaluator.EvaluateCondition(_metrics.Condition, IsAlt(), Conf);
+            _conditionAlert = PlaySoundOnActivation(
+                _alertEvaluator.EvaluateCondition(_metrics.Condition, IsAlt(), _config), _config.ConditionAlertSfx);
+            _missingGearAlert = PlaySoundOnActivation(EvaluateMissingGear(), _config.MissingAlertSfx);
+            _spiritbondAlert = PlaySoundOnActivation(
+                _alertEvaluator.EvaluateSpiritbond(_metrics.Spiritbond, _config), _config.SpiritbondAlertSfx);
+        }
+
+        private static AlertState PlaySoundOnActivation(AlertState alert, uint sfxId)
+        {
             if (alert.Changed && alert.IsActive)
-                AlertSound.Play(Conf.ConditionAlertSfx);
-
-            return _conditionAlertCache = new ConditionAlertState(
-                alert.IsActive,
-                alert.Text,
-                alert.Color,
-                alert.Background,
-                GetConditionAlertClickAction(alert.Kind));
+                GameActions.PlaySound(sfxId);
+            return alert;
         }
 
-        private Action? GetConditionAlertClickAction(AlertKind kind) => kind switch
+        private AlertState EvaluateMissingGear()
         {
-            AlertKind.Critical => Conf.AlertConditionCriticalShortcut ? OpenRepairs : null,
-            AlertKind.Alert => Conf.AlertConditionLowShortcut ? OpenRepairs : null,
-            AlertKind.Repairable => Conf.AlertConditionRepairableShortcut ? OpenRepairs : null,
-            _ => null,
-        };
+            if (!_config.AlertMissingGearEnabled || !PlayerState.IsLoaded)
+                return _alertEvaluator.EvaluateMissingGear(new MissingGearResult(false, string.Empty), 0, Environment.TickCount64, _config);
 
-        private bool HasActiveConditionAlert()
-        {
-            return _conditionAlertCache.IsActive;
-        }
-
-        private ConditionAlertState _conditionAlertCache = ConditionAlertState.Inactive;
-
-        private readonly record struct MissingGearAlertState(
-            bool IsActive,
-            string Text,
-            Vector4 Color,
-            Vector4 Background)
-        {
-            public static MissingGearAlertState Inactive => new(false, string.Empty, Vector4.Zero, Vector4.Zero);
-        }
-
-        private MissingGearAlertState _missingGearAlertCache = MissingGearAlertState.Inactive;
-
-        private MissingGearAlertState ComputeMissingGearAlertState()
-        {
-            if (!Conf.AlertMissingGearEnabled || !PlayerState.IsLoaded)
-                return ApplyMissingGearAlert(_alertStateEvaluator.EvaluateMissingGear(new MissingGearResult(false, string.Empty), 0, Environment.TickCount64, Conf));
-
-            ushort classJobId = (ushort)PlayerState.ClassJob.RowId;
-            byte level = (byte)PlayerState.Level;
-            var key = (tracker.EquipmentVersion, classJobId, level);
+            var classJobId = (ushort)PlayerState.ClassJob.RowId;
+            var level = (byte)PlayerState.Level;
+            var key = (_tracker.EquipmentVersion, classJobId, level);
             if (key != _missingGearKey)
             {
                 _missingGearKey = key;
-                var equipment = tracker.GetLastEquipmentData();
+                var equipment = _tracker.GetLastEquipmentData();
                 var offHandExpected = EquipmentAnalysis.ResolveOffHandExpected(equipment, classJobId, level, Items, ClassJobs);
                 _missingGearResult = EquipmentAnalysis.GetMissingGear(equipment, offHandExpected);
             }
 
-            return ApplyMissingGearAlert(_alertStateEvaluator.EvaluateMissingGear(_missingGearResult, classJobId, Environment.TickCount64, Conf));
+            return _alertEvaluator.EvaluateMissingGear(_missingGearResult, classJobId, Environment.TickCount64, _config);
         }
 
-        private MissingGearAlertState ApplyMissingGearAlert(AlertEvaluationResult alert)
+        private Action? ConditionAlertClick(AlertKind kind) => kind switch
         {
-            if (Conf.AlertMissingGearEnabled && alert.Changed && alert.IsActive)
-                AlertSound.Play(Conf.MissingAlertSfx);
-
-            return _missingGearAlertCache = new MissingGearAlertState(
-                alert.IsActive,
-                alert.Text,
-                alert.Color,
-                alert.Background);
-        }
-
-        private bool HasMissingGearAlert()
-        {
-            return _missingGearAlertCache.IsActive;
-        }
-
-        private bool _spiritbondAlertActive;
-
-        private void ComputeSpiritbondAlertState()
-        {
-            var active = Conf.AlertSpiritbondFullEnabled && _metrics.Spiritbond >= UiConstants.SpiritbondFullThreshold;
-            if (active && !_spiritbondAlertActive)
-                AlertSound.Play(Conf.SpiritbondAlertSfx);
-
-            _spiritbondAlertActive = active;
-        }
+            AlertKind.Critical when _config.AlertConditionCriticalShortcut => GameActions.OpenRepairs,
+            AlertKind.Alert when _config.AlertConditionLowShortcut => GameActions.OpenRepairs,
+            AlertKind.Repairable when _config.AlertConditionRepairableShortcut => GameActions.OpenRepairs,
+            _ => null,
+        };
     }
 }
