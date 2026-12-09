@@ -58,8 +58,11 @@ namespace RepairMe
         public static IconButtonItem IconButton(string id, UiIcon icon, string tooltip, Action onClick, bool persist = true)
             => new(id, icon, tooltip, onClick, persist);
 
-        public static WidthItem Width(float width, WindowItem child)
-            => new(width, child);
+        public static WidthItem Width(float chars, WindowItem child)
+            => new(chars, child);
+
+        public static FillWidthItem<T> Fill<T>(ValueItem<T> child)
+            => new(child);
 
         public static SameLineItem SameLine(params WindowItem[] items)
             => new(items);

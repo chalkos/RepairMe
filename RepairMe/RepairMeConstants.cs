@@ -162,14 +162,17 @@ namespace RepairMe
 
         internal static class Layout
         {
-            internal const float DragWidth = 80f;
-            internal const float IconColumnWidth = 30f;
+            // Widths are in characters of the current font, so they follow Dalamud's font size.
+            internal const float DragChars = 9f;
+            internal const float IconColumnChars = 3f;
             internal const int DefaultTextInputLength = 1000;
-            internal static readonly Vector2 SettingsInitialSize = new(510, 525);
-            internal const float TextInputWidth = 180f;
-            internal const float ProfileComboWidth = 120f;
-            internal const float SfxInputWidth = 80f;
-            internal const float ItemLevelInputWidth = 60f;
+            // Characters wide by lines tall.
+            internal static readonly Vector2 SettingsInitialCharsByLines = new(57, 25);
+            // Text inputs fill the row but never get narrower than this.
+            internal const float TextInputMinChars = 20f;
+            internal const float ProfileComboChars = 13f;
+            internal const float SfxInputChars = 9f;
+            internal const float ItemLevelInputChars = 7f;
         }
     }
 }

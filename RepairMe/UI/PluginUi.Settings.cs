@@ -25,7 +25,7 @@ namespace RepairMe
 
             WindowTab[] tabs = [ConditionTab(), SpiritbondTab(), MissingGearTab(), OtherTab()];
 
-            return new DeclarativeWindow($"{Plugin.Name} Settings", header, tabs, _config.Save, initialSize: Layout.SettingsInitialSize);
+            return new DeclarativeWindow($"{Plugin.Name} Settings", header, tabs, _config.Save, initialCharsByLines: Layout.SettingsInitialCharsByLines);
         }
 
         private WindowTab ConditionTab() => UiItem.Tab("Condition",
@@ -128,7 +128,7 @@ namespace RepairMe
             UiItem.Section("Text", openByDefault: false,
                 AlertTextInput("Spiritbond Full Text##sb-full-text", () => _config.AlertSpiritbondFullText, v => _config.AlertSpiritbondFullText = v),
                 LabelTextInput("Spiritbond Overlay Label Text##sb-label-text", () => _config.SpiritbondLabelText, v => _config.SpiritbondLabelText = v),
-                UiItem.Width(Layout.ItemLevelInputWidth, UiItem.TextInput("Min item level to track##sb-min-item-level",
+                UiItem.Width(Layout.ItemLevelInputChars, UiItem.TextInput("Min item level to track##sb-min-item-level",
                     () => _config.MinSpiritbondItemLevel.ToString(),
                     v =>
                     {
@@ -205,7 +205,7 @@ namespace RepairMe
                 UiItem.Text("If you changed your resolution and want to copy position settings from other resolution"),
                 UiItem.Text("Copy position settings from"),
                 UiItem.SameLine(
-                    UiItem.Width(Layout.ProfileComboWidth, UiItem.Combo("##other-profile-source", () => _selectedProfileIndex,
+                    UiItem.Width(Layout.ProfileComboChars, UiItem.Combo("##other-profile-source", () => _selectedProfileIndex,
                         () => _resolutionOptions.Get(_config.PositionProfiles),
                         v => _selectedProfileIndex = v, persist: false)),
                     UiItem.Button("Copy##other-profile-copy", () => _positionCopies.Copy(SelectedProfile(), _position)),
@@ -215,11 +215,10 @@ namespace RepairMe
                 UiItem.IconButton("other-debug", UiIcon.Bug, "Open Debug Window", ToggleDebugVisibility, persist: false)));
 
         private static WindowItem AlertTextInput(string label, Func<string> get, Action<string> set)
-            => UiItem.Width(Layout.TextInputWidth, UiItem.TextInput(label, get, set, Settings.AlertTextMaxLength));
+            => UiItem.Fill(UiItem.TextInput(label, get, set, Settings.AlertTextMaxLength));
 
         private static WindowItem LabelTextInput(string label, Func<string> get, Action<string> set)
-            => UiItem.Width(Layout.TextInputWidth,
-                UiItem.TextInput(label, get, set, Settings.LabelTextMaxLength, TextInputKind.NoBlanks));
+            => UiItem.Fill(UiItem.TextInput(label, get, set, Settings.LabelTextMaxLength, TextInputKind.NoBlanks));
 
         private static WindowItem BarSizeDrag(string label, Func<Vector2> get, Action<Vector2> set)
             => UiItem.DragFloat2(label, get, set, new DragRange(Min: 1f, Max: float.MaxValue));
@@ -261,7 +260,7 @@ namespace RepairMe
 
         private static WindowItem SfxRow(string label, string id, Func<uint> get, Action<uint> set)
             => UiItem.SameLine(
-                UiItem.Width(Layout.SfxInputWidth, UiItem.TextInput($"{label}##{id}",
+                UiItem.Width(Layout.SfxInputChars, UiItem.TextInput($"{label}##{id}",
                     () => get().ToString(),
                     v =>
                     {

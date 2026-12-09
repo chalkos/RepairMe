@@ -1,6 +1,7 @@
 using System;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 
@@ -75,15 +76,23 @@ namespace RepairMe
         private readonly WindowTab[] _tabs;
         private readonly ItemContext _context;
 
+        private readonly Vector2? _initialCharsByLines;
+
         public DeclarativeWindow(string name, WindowItem[] headerItems, WindowTab[] tabs,
-            Action? commit = null, Vector2? initialSize = null)
+            Action? commit = null, Vector2? initialCharsByLines = null)
             : base(name)
         {
             _headerItems = headerItems;
             _tabs = tabs;
             _context = new ItemContext(commit);
-            Size = initialSize;
+            _initialCharsByLines = initialCharsByLines;
             SizeCondition = ImGuiCond.FirstUseEver;
+        }
+
+        public override void PreDraw()
+        {
+            if (_initialCharsByLines is { } size)
+                Size = new Vector2(FontSpace.Text(size.X), ImGui.GetTextLineHeightWithSpacing() * size.Y) / ImGuiHelpers.GlobalScale;
         }
 
         public override void Draw()

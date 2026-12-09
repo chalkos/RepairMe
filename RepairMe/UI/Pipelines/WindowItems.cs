@@ -31,7 +31,7 @@ namespace RepairMe
             _persist = persist;
         }
 
-        protected string Label { get; }
+        public string Label { get; }
 
         public sealed override void Draw(ItemContext context)
         {
@@ -158,7 +158,7 @@ namespace RepairMe
 
         protected override bool DrawWidget(ref float value)
         {
-            using var width = ImRaii.ItemWidth(Layout.DragWidth * ImGuiHelpers.GlobalScale);
+            using var width = ImRaii.ItemWidth(FontSpace.Input(Layout.DragChars));
             return ImGui.DragFloat(Label, ref value, _range.Speed, _range.Min, _range.Max, _range.Format, _range.Flags);
         }
     }
@@ -175,7 +175,7 @@ namespace RepairMe
 
         protected override bool DrawWidget(ref Vector2 value)
         {
-            using var width = ImRaii.ItemWidth(Layout.DragWidth * ImGuiHelpers.GlobalScale);
+            using var width = ImRaii.ItemWidth(FontSpace.Input(Layout.DragChars));
             return ImGui.DragFloat2(Label, ref value, _range.Speed, _range.Min, _range.Max, _range.Format, _range.Flags);
         }
     }
@@ -296,20 +296,44 @@ namespace RepairMe
         }
     }
 
+    /// <summary>Converts widths measured in characters of the current font to pixels, so layouts follow Dalamud's font size.</summary>
+    internal static class FontSpace
+    {
+        public static float Text(float chars) => ImGui.CalcTextSize("0").X * chars;
+
+        public static float Input(float chars) => Text(chars) + ImGui.GetStyle().FramePadding.X * 2;
+    }
+
+    /// <summary>Sizes the child to a number of characters.</summary>
     internal sealed class WidthItem : WindowItem
     {
-        private readonly float _width;
+        private readonly float _chars;
         private readonly WindowItem _child;
 
-        public WidthItem(float width, WindowItem child)
+        public WidthItem(float chars, WindowItem child)
         {
-            _width = width;
+            _chars = chars;
             _child = child;
         }
 
         public override void Draw(ItemContext context)
         {
-            ImGui.SetNextItemWidth(_width * ImGuiHelpers.GlobalScale);
+            ImGui.SetNextItemWidth(FontSpace.Input(_chars));
+            _child.Draw(context);
+        }
+    }
+
+    /// <summary>Stretches the child across the row, leaving room for its label and never narrower than the minimum.</summary>
+    internal sealed class FillWidthItem<T> : WindowItem
+    {
+        private readonly ValueItem<T> _child;
+
+        public FillWidthItem(ValueItem<T> child) => _child = child;
+
+        public override void Draw(ItemContext context)
+        {
+            var labelWidth = ImGui.CalcTextSize(_child.Label, true).X + ImGui.GetStyle().ItemInnerSpacing.X;
+            ImGui.SetNextItemWidth(MathF.Max(FontSpace.Input(Layout.TextInputMinChars), ImGui.GetContentRegionAvail().X - labelWidth));
             _child.Draw(context);
         }
     }
@@ -439,7 +463,7 @@ namespace RepairMe
                 return;
 
             ImGui.TableSetupColumn(_key + "-icon", ImGuiTableColumnFlags.WidthFixed,
-                Layout.IconColumnWidth * ImGuiHelpers.GlobalScale);
+                FontSpace.Input(Layout.IconColumnChars));
             ImGui.TableSetupColumn("Label##" + _key + "-label");
 
             foreach (var row in rows)
