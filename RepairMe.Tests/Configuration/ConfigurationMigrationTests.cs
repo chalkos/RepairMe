@@ -13,13 +13,12 @@ public class ConfigurationMigrationTests
     };
 
     [Fact]
-    public void Existing_label_preferences_do_not_enable_dtr_entries()
+    public void Existing_label_preferences_do_not_skip_dtr_initialization()
     {
         var conf = JsonConvert.DeserializeObject<Configuration>(
             """{ "ShowDtrConditionLabel": false, "ShowDtrSpiritbondLabel": true }""")!;
 
-        Assert.False(conf.DtrConditionEnabled);
-        Assert.False(conf.DtrSpiritbondEnabled);
+        Assert.False(conf.DtrVisibilityInitialized);
         Assert.False(conf.ShowDtrConditionLabel);
         Assert.True(conf.ShowDtrSpiritbondLabel);
     }

@@ -116,8 +116,7 @@ namespace RepairMe
         public uint MissingAlertSfx = Settings.DefaultAlertSfx;
 
         // DTR bar
-        public bool DtrConditionEnabled = false;
-        public bool DtrSpiritbondEnabled = false;
+        public bool DtrVisibilityInitialized = false;
         public bool ShowDtrConditionLabel = true;
         public bool ShowDtrSpiritbondLabel = true;
 

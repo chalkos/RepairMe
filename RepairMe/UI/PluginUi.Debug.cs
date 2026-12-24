@@ -96,7 +96,8 @@ namespace RepairMe
                         UiItem.Text(() => DebugLine(s => $"Needing Repair: {s.Summary.NeedingRepair}")),
                         UiItem.Text(() => DebugLine(s => $"Ready for Extraction: {s.Summary.ReadyForExtraction}"))),
                     UiItem.Section("DTR Bar State", openByDefault: false,
-                        UiItem.Text(() => $"DTR Visible: {_dtr.HasEntries}"),
+                        UiItem.Text(() => $"Condition Visible: {_dtr.ConditionVisible}"),
+                        UiItem.Text(() => $"Spiritbond Visible: {_dtr.SpiritbondVisible}"),
                         UiItem.Text(() => $"Condition DTR: {_dtr.LastConditionText ?? "(null)"}"),
                         UiItem.Text(() => $"Spiritbond DTR: {_dtr.LastSpiritbondText ?? "(null)"}"))),
             ];
