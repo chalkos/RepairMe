@@ -43,6 +43,9 @@ Run `make help` to list the targets. The common ones:
 Building and testing need a Dalamud install. Set `DALAMUD_HOME` to its dev folder, or run `make fetch-dalamud DALAMUD_HOME=/some/folder` to download one. If `dotnet` is not on your `PATH`, pass `DOTNET=/path/to/dotnet`.
 
 ## Changelog
+* v2.1.1
+  * condition and spiritbond DTR entries are off by default, including after upgrading. Enable each in its own settings tab
+  * DTR label settings appear only when the corresponding entry is enabled. Saved label preferences are preserved
 * v2.1.0
   * overlays hide during the idle camera (hide when occupied)
   * bars draw to their own window instead of the background draw list, so other plugins can layer around them
