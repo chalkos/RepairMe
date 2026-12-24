@@ -35,7 +35,9 @@ namespace RepairMe
                     UiItem.Checkbox("Show Percentage##cond-pct", () => _config.PercentConditionEnabled, v => _config.PercentConditionEnabled = v),
                     UiItem.Checkbox("Show Decimals##cond-dec", () => _config.PercentConditionShowDecimals, v => _config.PercentConditionShowDecimals = v),
                     UiItem.Checkbox("Show % Sign##cond-sign", () => _config.PercentConditionShowPercent, v => _config.PercentConditionShowPercent = v)),
-                UiItem.Checkbox("Show DTR Condition Label##cond-dtr", () => _config.ShowDtrConditionLabel, v => _config.ShowDtrConditionLabel = v),
+                UiItem.Checkbox("Show Condition on DTR Bar##cond-dtr-enabled", () => _config.DtrConditionEnabled, v => _config.DtrConditionEnabled = v),
+                UiItem.When(() => _config.DtrConditionEnabled,
+                    UiItem.Checkbox("Show DTR Condition Label##cond-dtr", () => _config.ShowDtrConditionLabel, v => _config.ShowDtrConditionLabel = v)),
                 UiItem.Checkbox("Show Condition Overlay Label##cond-label", () => _config.ConditionLabelEnabled, v => _config.ConditionLabelEnabled = v),
                 UiItem.SameLine(
                     UiItem.Checkbox("Show alert when low##cond-low", () => _config.AlertConditionLowEnabled, v => _config.AlertConditionLowEnabled = v),
@@ -120,7 +122,9 @@ namespace RepairMe
                     UiItem.Checkbox("Show Decimals##sb-dec", () => _config.PercentSpiritbondShowDecimals, v => _config.PercentSpiritbondShowDecimals = v),
                     UiItem.Checkbox("Show % Sign##sb-sign", () => _config.PercentSpiritbondShowPercent, v => _config.PercentSpiritbondShowPercent = v),
                     UiItem.Checkbox("Also show least spiritbonded item##sb-minmax", () => _config.PercentSpiritbondShowMinMax, v => _config.PercentSpiritbondShowMinMax = v)),
-                UiItem.Checkbox("Show DTR Spiritbond Label##sb-dtr", () => _config.ShowDtrSpiritbondLabel, v => _config.ShowDtrSpiritbondLabel = v),
+                UiItem.Checkbox("Show Spiritbond on DTR Bar##sb-dtr-enabled", () => _config.DtrSpiritbondEnabled, v => _config.DtrSpiritbondEnabled = v),
+                UiItem.When(() => _config.DtrSpiritbondEnabled,
+                    UiItem.Checkbox("Show DTR Spiritbond Label##sb-dtr", () => _config.ShowDtrSpiritbondLabel, v => _config.ShowDtrSpiritbondLabel = v)),
                 UiItem.Checkbox("Show Spiritbond Overlay Label##sb-label", () => _config.SpiritbondLabelEnabled, v => _config.SpiritbondLabelEnabled = v),
                 UiItem.SameLine(
                     UiItem.Checkbox("Show alert when full##sb-full", () => _config.AlertSpiritbondFullEnabled, v => _config.AlertSpiritbondFullEnabled = v),

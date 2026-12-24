@@ -58,6 +58,9 @@ namespace RepairMe
         public static IconButtonItem IconButton(string id, UiIcon icon, string tooltip, Action onClick, bool persist = true)
             => new(id, icon, tooltip, onClick, persist);
 
+        public static ConditionalItem When(Func<bool> visible, WindowItem child)
+            => new(visible, child);
+
         public static WidthItem Width(float chars, WindowItem child)
             => new(chars, child);
 

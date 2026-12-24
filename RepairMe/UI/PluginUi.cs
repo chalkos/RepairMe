@@ -169,9 +169,10 @@ namespace RepairMe
                     _spiritbondView.Points);
                 UpdateLiveDtr();
             }
-            else if (!IsUiUnlocked)
+            else
             {
-                _metrics = TestingModeMetrics.At(_testingTimer.Elapsed.TotalSeconds);
+                if (!IsUiUnlocked)
+                    _metrics = TestingModeMetrics.At(_testingTimer.Elapsed.TotalSeconds);
                 UpdateDtrBar(_metrics.Condition, 0, _metrics.Spiritbond, 0, _config.ShowDtrConditionLabel, _config.ShowDtrSpiritbondLabel);
             }
         }

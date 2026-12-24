@@ -45,10 +45,16 @@ namespace RepairMe
 
         private void UpdateDtrBar(float lowestConditionPct, int conditionSlot, float highestSpiritbondPct, int spiritbondSlot, bool showConditionLabel, bool showSpiritbondLabel)
         {
+            if (!_dtr.HasEntries && !_config.DtrConditionEnabled && !_config.DtrSpiritbondEnabled) return;
             EnsureDtrEntries();
             if (!_dtr.HasEntries) return;
 
             var dtr = _dtr;
+            if (dtr.ConditionEntry!.Shown != _config.DtrConditionEnabled)
+                dtr.ConditionEntry.Shown = _config.DtrConditionEnabled;
+            if (dtr.SpiritbondEntry!.Shown != _config.DtrSpiritbondEnabled)
+                dtr.SpiritbondEntry.Shown = _config.DtrSpiritbondEnabled;
+
             var condPct = FloorPercent(lowestConditionPct, float.MaxValue);
             var sbPct = FloorPercent(highestSpiritbondPct, Equipment.FullPercent);
 
@@ -104,14 +110,12 @@ namespace RepairMe
             _dtr.ConditionEntry.Tooltip = new SeStringBuilder()
                 .AddText("Lowest equipped gear condition: --%")
                 .Build();
-            _dtr.ConditionEntry.Shown = true;
 
             _dtr.SpiritbondEntry = RepairMe.DtrBar.Get($"{Plugin.Name} Spiritbond");
             _dtr.SpiritbondEntry.Text = "Spiritbond: --%";
             _dtr.SpiritbondEntry.Tooltip = new SeStringBuilder()
                 .AddText("Highest equipped gear spiritbond: --%")
                 .Build();
-            _dtr.SpiritbondEntry.Shown = true;
         }
     }
 }

@@ -21,7 +21,8 @@ Plugin for XivLauncher/Dalamud that helps you notice when your gear needs to be 
 - Display an alert when a slot your job expects to be filled is empty (off-hand is only expected for jobs that use one)
     - The alert waits about 2 seconds, so swapping gear on a job change doesn't trigger it
 - Spiritbond display can be limited to items above a minimum item level
-- Server info bar (DTR) entries show the lowest condition and highest spiritbond, with the affected slot in the tooltip
+- Optional server info bar (DTR) entries show the lowest condition and highest spiritbond, with the affected slot in the tooltip.
+  Both are off by default. Enable each entry in its Condition or Spiritbond tab to customize its label.
 - Characters can be given alternative condition thresholds (Shift+Click the X in the list to remove one)
 - Bar and alerts are clickthrough, but can be moved by unlocking them in the config. When unlocked they will have a red background showing the draggable area (lock them to hide the red background)
 - With the config open, testing mode simulates different gear condition percentages to allow adjusting the colors without the need to equip gear with lower condition
