@@ -60,8 +60,6 @@ namespace RepairMe
             PluginInterface.UiBuilder.Draw += _ui.Draw;
             PluginInterface.UiBuilder.OpenMainUi += _ui.ToggleSettingsVisibility;
             PluginInterface.UiBuilder.OpenConfigUi += _ui.ToggleSettingsVisibility;
-
-            // DTR entries created lazily on first dirty event
         }
 
         public void Dispose()

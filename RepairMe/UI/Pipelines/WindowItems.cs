@@ -47,6 +47,14 @@ namespace RepairMe
         protected abstract bool DrawWidget(ref T value);
     }
 
+    internal sealed class ConditionalItem(Func<bool> visible, WindowItem child) : WindowItem
+    {
+        public override void Draw(ItemContext context)
+        {
+            if (visible()) child.Draw(context);
+        }
+    }
+
     internal sealed class ToggleItem : ValueItem<bool>
     {
         private readonly string _visibleLabel;

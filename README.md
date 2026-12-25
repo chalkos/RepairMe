@@ -21,7 +21,8 @@ Plugin for XivLauncher/Dalamud that helps you notice when your gear needs to be 
 - Display an alert when a slot your job expects to be filled is empty (off-hand is only expected for jobs that use one)
     - The alert waits about 2 seconds, so swapping gear on a job change doesn't trigger it
 - Spiritbond display can be limited to items above a minimum item level
-- Server info bar (DTR) entries show the lowest condition and highest spiritbond, with the affected slot in the tooltip
+- Optional server info bar (DTR) entries show the lowest condition and highest spiritbond, with the affected slot in the tooltip.
+  Both are off by default. Enable either entry in RepairMe or Dalamud's server info bar settings.
 - Characters can be given alternative condition thresholds (Shift+Click the X in the list to remove one)
 - Bar and alerts are clickthrough, but can be moved by unlocking them in the config. When unlocked they will have a red background showing the draggable area (lock them to hide the red background)
 - With the config open, testing mode simulates different gear condition percentages to allow adjusting the colors without the need to equip gear with lower condition
@@ -42,6 +43,9 @@ Run `make help` to list the targets. The common ones:
 Building and testing need a Dalamud install. Set `DALAMUD_HOME` to its dev folder, or run `make fetch-dalamud DALAMUD_HOME=/some/folder` to download one. If `dotnet` is not on your `PATH`, pass `DOTNET=/path/to/dotnet`.
 
 ## Changelog
+* v2.1.1
+  * condition and spiritbond DTR entries start hidden on install or upgrade. Visibility stays in sync between RepairMe and Dalamud
+  * DTR label settings appear only when the corresponding entry is enabled. Saved label preferences are preserved
 * v2.1.0
   * overlays hide during the idle camera (hide when occupied)
   * bars draw to their own window instead of the background draw list, so other plugins can layer around them

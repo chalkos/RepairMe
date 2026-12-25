@@ -17,6 +17,7 @@ namespace RepairMe
 
         /// <summary>Loaded once in the constructor to avoid repeated GetOrLoad() lock contention.</summary>
         private readonly Configuration _config;
+        private readonly DtrState _dtr;
         private readonly EquipmentTracker _tracker;
         private readonly PlayerStatus _playerStatus;
         private readonly WindowRegistry _windows = new(Plugin.Name);
@@ -52,6 +53,9 @@ namespace RepairMe
             _playerStatus = playerStatus;
             _overlayFonts = new OverlayFonts(pluginInterface.UiBuilder);
             _config = Configuration.GetOrLoad();
+            _dtr = new DtrState(_config,
+                RepairMe.DtrBar.Get($"{Plugin.Name} Condition", "Condition: --%"),
+                RepairMe.DtrBar.Get($"{Plugin.Name} Spiritbond", "Spiritbond: --%"));
 
             foreach (var overlay in CreateOverlays())
                 _windows.Add(overlay);
@@ -169,9 +173,10 @@ namespace RepairMe
                     _spiritbondView.Points);
                 UpdateLiveDtr();
             }
-            else if (!IsUiUnlocked)
+            else
             {
-                _metrics = TestingModeMetrics.At(_testingTimer.Elapsed.TotalSeconds);
+                if (!IsUiUnlocked)
+                    _metrics = TestingModeMetrics.At(_testingTimer.Elapsed.TotalSeconds);
                 UpdateDtrBar(_metrics.Condition, 0, _metrics.Spiritbond, 0, _config.ShowDtrConditionLabel, _config.ShowDtrSpiritbondLabel);
             }
         }
